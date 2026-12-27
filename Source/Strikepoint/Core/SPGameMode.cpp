@@ -15,6 +15,8 @@
 #include "Lobby/SPLobbyGameMode.h"
 #include "TimerManager.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogSPMatch, Log, All);
+
 namespace
 {
 	constexpr float ResultsTime = 12.f;
@@ -100,6 +102,8 @@ void ASPGameMode::SpawnBots()
 		}
 		GiveLoadout(Bot, true);
 		RestartPlayer(Bot);
+		UE_LOG(LogSPMatch, Log, TEXT("Bot %s: %s"), Bot->PlayerState ? *Bot->PlayerState->GetPlayerName() : TEXT("?"),
+			Bot->GetPawn() ? *Bot->GetPawn()->GetActorLocation().ToCompactString() : TEXT("no body"));
 	}
 }
 
@@ -247,6 +251,8 @@ void ASPGameMode::Score(ASPCharacter* Victim, AController* Killer, const FText& 
 	Event.bHeadshot = bHeadshot;
 	Event.bWater = bWater;
 	MatchState->MulticastKill(Event);
+	UE_LOG(LogSPMatch, Log, TEXT("%s: %s by %s with %s%s"), bWater ? TEXT("Water") : TEXT("Kill"), *Event.Victim,
+		Event.Killer.IsEmpty() ? TEXT("nobody") : *Event.Killer, *WeaponName.ToString(), bHeadshot ? TEXT(", head") : TEXT(""));
 
 	if (!KillerState)
 	{

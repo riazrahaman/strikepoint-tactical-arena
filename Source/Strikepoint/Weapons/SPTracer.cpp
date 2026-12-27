@@ -8,8 +8,8 @@
 
 namespace
 {
-	constexpr float Speed = 40000.f;    // cm per second, slow enough to see
-	constexpr float Length = 350.f;
+	constexpr float TracerSpeed = 40000.f;    // cm per second, slow enough to see
+	constexpr float TracerLength = 350.f;
 }
 
 ASPTracer::ASPTracer()
@@ -32,7 +32,7 @@ ASPTracer::ASPTracer()
 void ASPTracer::Spawn(UWorld* World, const FVector& From, const FVector& To)
 {
 	const FVector Path = To - From;
-	if (Path.SizeSquared() < FMath::Square(Length))
+	if (Path.SizeSquared() < FMath::Square(TracerLength))
 	{
 		return;                         // too short to see
 	}
@@ -42,7 +42,7 @@ void ASPTracer::Spawn(UWorld* World, const FVector& From, const FVector& To)
 	{
 		Tracer->Start = From;
 		Tracer->End = To;
-		Tracer->SetActorScale3D(FVector(Length / 100.f, 0.015f, 0.015f));
+		Tracer->SetActorScale3D(FVector(TracerLength / 100.f, 0.015f, 0.015f));
 		Tracer->SetLifeSpan(1.f);
 	}
 }
@@ -50,7 +50,7 @@ void ASPTracer::Spawn(UWorld* World, const FVector& From, const FVector& To)
 void ASPTracer::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	Travelled += Speed * DeltaTime;
+	Travelled += TracerSpeed * DeltaTime;
 	const float Total = FVector::Dist(Start, End);
 	if (Travelled >= Total)
 	{

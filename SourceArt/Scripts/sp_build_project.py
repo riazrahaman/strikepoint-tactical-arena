@@ -1,7 +1,8 @@
 """Strikepoint: builds every asset and level the game needs from the files in SourceArt.
 
 Run once after the C++ compiles, with the editor closed:
-  UnrealEditor-Cmd.exe <path>\\Strikepoint.uproject -run=pythonscript -script=<path>\\SourceArt\\Scripts\\sp_build_project.py
+  UnrealEditor.exe "<path>/Strikepoint.uproject" -ExecutePythonScript="<path>/SourceArt/Scripts/sp_build_project.py"
+The editor closes by itself when done. The pythonscript commandlet cannot place actors. Use forward slashes in <path>.
 Safe to run again. Data assets are kept, meshes are imported again, the level is placed again.
 """
 import glob
@@ -32,8 +33,9 @@ def import_meshes():
         options.set_editor_property("import_materials", False)
         options.set_editor_property("import_textures", False)
         options.static_mesh_import_data.set_editor_property("combine_meshes", True)
-        # UCX_ boxes in the FBX are the collision. Generated collision would close the walkways.
-        options.static_mesh_import_data.set_editor_property("auto_generate_collision", False)
+        # The UCX_ boxes in the FBX are the collision. Off would skip those too, and
+        # Unreal generates its own only for a file without any.
+        options.static_mesh_import_data.set_editor_property("auto_generate_collision", True)
         task = unreal.AssetImportTask()
         task.set_editor_property("filename", os.path.abspath(path))
         task.set_editor_property("destination_path", place.MESH_FOLDER)
@@ -43,6 +45,12 @@ def import_meshes():
         task.set_editor_property("save", True)
         tasks.append(task)
     tools.import_asset_tasks(tasks)
+    collision = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+    for task in tasks:
+        name = os.path.splitext(os.path.basename(task.get_editor_property("filename")))[0]
+        mesh = unreal.load_asset(f"{place.MESH_FOLDER}/{name}")
+        if mesh is None or collision.get_convex_collision_count(mesh) + collision.get_simple_collision_count(mesh) <= 0:
+            raise RuntimeError(f"{name} was not imported with its collision")
     unreal.log(f"Strikepoint: imported {len(tasks)} ship pieces.")
 
 
@@ -109,6 +117,18 @@ def paint_level(sea_material):
             actor.static_mesh_component.set_material(0, sea_material)
 
 
+def build_navigation():
+    """Bots walk on navigation data saved in the level. The game does not build it."""
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    unreal.SystemLibrary.execute_console_command(world, "RebuildNavigation")
+    starts = unreal.GameplayStatics.get_all_actors_of_class(world, unreal.PlayerStart)
+    off = [start.get_actor_label() for start in starts if unreal.NavigationSystemV1.project_point_to_navigation(
+        world, start.get_actor_location(), None, None, unreal.Vector(100, 100, 250)) is None]
+    if off:
+        raise RuntimeError(f"No navigation at {', '.join(off)}")
+    unreal.log(f"Strikepoint: navigation reaches all {len(starts)} spawns.")
+
+
 def main():
     exec(compile(open(os.path.join(HERE, "sp_setup_project.py"), encoding="utf-8").read(),
                  "sp_setup_project.py", "exec"), {"__name__": "sp_setup_project"})
@@ -116,10 +136,14 @@ def main():
     sea = make_material("M_Sea", (0.004, 0.028, 0.04), 0.12)
     make_material("M_Tracer", (1.0, 0.62, 0.25), 1.0, glow=12.0)
 
+    # For this run only: otherwise a freshly opened level refuses to build navigation for a while.
+    unreal.get_default_object(unreal.NavigationSystemV1).set_editor_property(
+        "wait_for_async_loading_before_building_navigation_automatically", False)
     levels = open_level()
     place.main()                    # also clears what an earlier run placed, lights included
     light_level()
     paint_level(sea)
+    build_navigation()
     levels.save_current_level()
 
     data = unreal.load_asset(f"{ROOT}/Data/Maps/DA_M03_CargoShip")

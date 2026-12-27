@@ -11,6 +11,10 @@ Saved/
 __pycache__/
 # Epic sample content is added locally and must not be redistributed as source
 /Content/Characters/Mannequins/
+/Content/Variant_Shooter/
 /Content/ThirdParty/
+# Built from SourceArt by the scripts in SourceArt/Scripts
+/Content/**/*.uasset
+/Content/**/*.umap
 # Local secrets
 /Config/Local/

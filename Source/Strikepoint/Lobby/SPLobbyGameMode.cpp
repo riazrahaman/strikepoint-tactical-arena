@@ -13,9 +13,9 @@
 namespace
 {
 	// Low over the water off the port side. The ship and the operator fill the right half; panels cover the left.
-	const FVector CameraPlace(5200.f, -9800.f, -480.f);
-	const FRotator CameraTurn(1.5f, 96.f, 0.f);
-	const FVector OperatorOffset(250.f, 62.f, -108.f);     // from the camera: forward, right, up to the feet
+	const FVector CameraPlace(10900.f, -15000.f, -480.f);
+	const FRotator CameraTurn(1.5f, 110.f, 0.f);
+	const FVector OperatorOffset(250.f, 78.f, -108.f);     // from the camera: forward, right, up to the feet
 }
 
 ASPLobbyGameMode::ASPLobbyGameMode()

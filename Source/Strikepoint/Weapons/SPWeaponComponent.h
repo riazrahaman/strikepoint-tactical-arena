@@ -9,7 +9,7 @@
 class ASPCharacter;
 class USPWeaponData;
 
-USTRUCT(BlueprintType)
+USTRUCT(BlueprintType, meta = (ScriptName = "SPWeaponSlotState"))
 struct FSPWeaponSlot
 {
 	GENERATED_BODY()

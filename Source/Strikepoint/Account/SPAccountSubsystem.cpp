@@ -19,10 +19,13 @@
 #include "Serialization/JsonSerializer.h"
 #include "TimerManager.h"
 
+// OpenSSL has a type named UI, which clashes with the engine's UI namespace.
+#define UI UI_ST
 THIRD_PARTY_INCLUDES_START
 #include <openssl/rand.h>
 #include <openssl/sha.h>
 THIRD_PARTY_INCLUDES_END
+#undef UI
 
 #define LOCTEXT_NAMESPACE "SPAccount"
 

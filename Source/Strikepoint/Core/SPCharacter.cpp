@@ -137,9 +137,9 @@ void ASPCharacter::Equip()
 void ASPCharacter::ShowWeapon()
 {
 	const USPWeaponData* Data = Weapons->GetData();
-	USkeletalMesh* Mesh = Data ? Data->Mesh.LoadSynchronous() : nullptr;
-	HeldWeapon->SetSkeletalMeshAsset(Mesh);
-	BodyWeapon->SetSkeletalMeshAsset(Mesh);
+	USkeletalMesh* WeaponMesh = Data ? Data->Mesh.LoadSynchronous() : nullptr;
+	HeldWeapon->SetSkeletalMeshAsset(WeaponMesh);
+	BodyWeapon->SetSkeletalMeshAsset(WeaponMesh);
 	HeldWeapon->SetRelativeLocation(HipPose + FVector(0, 0, -25));     // comes up from below
 }
 
