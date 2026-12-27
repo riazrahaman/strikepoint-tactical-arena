@@ -1,0 +1,16 @@
+Binaries/
+Build/
+DerivedDataCache/
+Intermediate/
+Saved/
+.vs/
+*.sln
+*.slnx
+*.vsconfig
+*.blend1
+__pycache__/
+# Epic sample content is added locally and must not be redistributed as source
+/Content/Characters/Mannequins/
+/Content/ThirdParty/
+# Local secrets
+/Config/Local/

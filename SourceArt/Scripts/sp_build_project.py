@@ -1,0 +1,131 @@
+"""Strikepoint: builds every asset and level the game needs from the files in SourceArt.
+
+Run once after the C++ compiles, with the editor closed:
+  UnrealEditor-Cmd.exe <path>\\Strikepoint.uproject -run=pythonscript -script=<path>\\SourceArt\\Scripts\\sp_build_project.py
+Safe to run again. Data assets are kept, meshes are imported again, the level is placed again.
+"""
+import glob
+import os
+import sys
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import sp_place_m03_unreal as place  # noqa: E402
+
+ROOT = "/Game/Strikepoint"
+LEVEL = f"{ROOT}/Maps/M03_CargoShip/L_M03_CargoShip"
+MASTERS = f"{ROOT}/Materials/Masters"
+assets = unreal.EditorAssetLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+nodes = unreal.MaterialEditingLibrary
+
+
+def import_meshes():
+    tasks = []
+    for path in sorted(glob.glob(os.path.join(HERE, "..", "M03", "Export", "*.fbx"))):
+        options = unreal.FbxImportUI()
+        options.set_editor_property("import_mesh", True)
+        options.set_editor_property("import_as_skeletal", False)
+        options.set_editor_property("import_materials", False)
+        options.set_editor_property("import_textures", False)
+        options.static_mesh_import_data.set_editor_property("combine_meshes", True)
+        # UCX_ boxes in the FBX are the collision. Generated collision would close the walkways.
+        options.static_mesh_import_data.set_editor_property("auto_generate_collision", False)
+        task = unreal.AssetImportTask()
+        task.set_editor_property("filename", os.path.abspath(path))
+        task.set_editor_property("destination_path", place.MESH_FOLDER)
+        task.set_editor_property("options", options)
+        task.set_editor_property("automated", True)
+        task.set_editor_property("replace_existing", True)
+        task.set_editor_property("save", True)
+        tasks.append(task)
+    tools.import_asset_tasks(tasks)
+    unreal.log(f"Strikepoint: imported {len(tasks)} ship pieces.")
+
+
+def make_material(name, color, roughness, metallic=0.0, glow=0.0):
+    path = f"{MASTERS}/{name}"
+    if assets.does_asset_exist(path):
+        return unreal.load_asset(path)
+    material = tools.create_asset(name, MASTERS, unreal.Material, unreal.MaterialFactoryNew())
+    tint = nodes.create_material_expression(material, unreal.MaterialExpressionConstant3Vector, -400, 0)
+    tint.set_editor_property("constant", unreal.LinearColor(*color))
+    if glow:
+        material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        power = nodes.create_material_expression(material, unreal.MaterialExpressionMultiply, -200, 0)
+        power.set_editor_property("const_b", glow)
+        nodes.connect_material_expressions(tint, "", power, "A")
+        nodes.connect_material_property(power, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    else:
+        nodes.connect_material_property(tint, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        for value, target, y in ((roughness, unreal.MaterialProperty.MP_ROUGHNESS, 200),
+                                 (metallic, unreal.MaterialProperty.MP_METALLIC, 300)):
+            constant = nodes.create_material_expression(material, unreal.MaterialExpressionConstant, -400, y)
+            constant.set_editor_property("r", value)
+            nodes.connect_material_property(constant, "", target)
+    nodes.recompile_material(material)
+    assets.save_asset(path)
+    return material
+
+
+def open_level():
+    levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    if assets.does_asset_exist(LEVEL):
+        levels.load_level(LEVEL)
+    else:
+        levels.new_level(LEVEL)
+    return levels
+
+
+def light_level():
+    """Overcast late afternoon at sea. Cheap enough for an integrated GPU."""
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+
+    def spawn(actor_class, label, rotation=None):
+        actor = actors.spawn_actor_from_class(actor_class, unreal.Vector(0, 0, 3000), rotation or unreal.Rotator())
+        actor.set_actor_label(label)
+        actor.set_folder_path("Light")
+        actor.set_editor_property("tags", [place.TAG])       # so the next run replaces it
+        return actor
+
+    sun = spawn(unreal.DirectionalLight, "Sun", unreal.Rotator(pitch=-32, yaw=48)).light_component
+    sun.set_mobility(unreal.ComponentMobility.MOVABLE)
+    sun.set_editor_property("intensity", 6.0)
+    sun.set_editor_property("atmosphere_sun_light", True)
+    spawn(unreal.SkyAtmosphere, "Sky")
+    spawn(unreal.ExponentialHeightFog, "SeaHaze")
+    sky = spawn(unreal.SkyLight, "SkyLight").light_component
+    sky.set_mobility(unreal.ComponentMobility.MOVABLE)
+    sky.set_editor_property("real_time_capture", True)
+
+
+def paint_level(sea_material):
+    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    for actor in actors.get_all_level_actors():
+        if actor.get_actor_label() == "Sea_Placeholder":
+            actor.static_mesh_component.set_material(0, sea_material)
+
+
+def main():
+    exec(compile(open(os.path.join(HERE, "sp_setup_project.py"), encoding="utf-8").read(),
+                 "sp_setup_project.py", "exec"), {"__name__": "sp_setup_project"})
+    import_meshes()
+    sea = make_material("M_Sea", (0.004, 0.028, 0.04), 0.12)
+    make_material("M_Tracer", (1.0, 0.62, 0.25), 1.0, glow=12.0)
+
+    levels = open_level()
+    place.main()                    # also clears what an earlier run placed, lights included
+    light_level()
+    paint_level(sea)
+    levels.save_current_level()
+
+    data = unreal.load_asset(f"{ROOT}/Data/Maps/DA_M03_CargoShip")
+    data.set_editor_property("world", unreal.load_asset(LEVEL))
+    assets.save_loaded_asset(data)
+    unreal.log("Strikepoint: BUILD FINISHED")
+
+
+main()
