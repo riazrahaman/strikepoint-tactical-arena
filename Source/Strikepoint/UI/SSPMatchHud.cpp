@@ -33,10 +33,10 @@ namespace
 	{
 		const FSlateFontInfo Font = SPStyle::Bold(Size);
 		return SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(Size * 2.4f)[Label(Rank, Font, FSlateColor(SPStyle::Quiet))]]
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(32)[Label(Rank, Font, FSlateColor(SPStyle::Quiet))]]
 			+ SHorizontalBox::Slot().FillWidth(1.f)[Label(Name, Font, FSlateColor(Color))]
-			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(Size * 4.f).HAlign(HAlign_Right)[Label(Kills, Font, FSlateColor(Color))]]
-			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(Size * 4.f).HAlign(HAlign_Right)[Label(Deaths, Font, FSlateColor(SPStyle::Quiet))]];
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(62).HAlign(HAlign_Right)[Label(Kills, Font, FSlateColor(Color))]]
+			+ SHorizontalBox::Slot().AutoWidth()[SNew(SBox).WidthOverride(62).HAlign(HAlign_Right)[Label(Deaths, Font, FSlateColor(SPStyle::Quiet))]];
 	}
 }
 
