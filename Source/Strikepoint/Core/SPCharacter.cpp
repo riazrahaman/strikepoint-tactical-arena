@@ -4,6 +4,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Core/SPCollision.h"
 #include "Core/SPGameMode.h"
 #include "Core/SPPlayerController.h"
@@ -11,6 +12,7 @@
 #include "Core/SPSettings.h"
 #include "Data/SPDataAssets.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -54,6 +56,12 @@ ASPCharacter::ASPCharacter()
 	HeldWeapon->SetOnlyOwnerSee(true);
 	HeldWeapon->SetCastShadow(false);
 	HeldWeapon->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	Arms = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Arms"));
+	Arms->SetupAttachment(HeldWeapon);
+	Arms->SetOnlyOwnerSee(true);
+	Arms->SetCastShadow(false);
+	Arms->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	GetMesh()->SetOwnerNoSee(true);
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -90), FRotator(0, -90, 0));
@@ -140,6 +148,7 @@ void ASPCharacter::ShowWeapon()
 	USkeletalMesh* WeaponMesh = Data ? Data->Mesh.LoadSynchronous() : nullptr;
 	HeldWeapon->SetSkeletalMeshAsset(WeaponMesh);
 	BodyWeapon->SetSkeletalMeshAsset(WeaponMesh);
+	Arms->SetStaticMesh(Data ? Data->FirstPersonArms.LoadSynchronous() : nullptr);
 	HeldWeapon->SetRelativeLocation(HipPose + FVector(0, 0, -25));     // comes up from below
 }
 
@@ -296,7 +305,7 @@ void ASPCharacter::Collapse(const FVector& Push)
 {
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetCharacterMovement()->DisableMovement();
-	HeldWeapon->SetVisibility(false);
+	HeldWeapon->SetVisibility(false, true);
 
 	USkeletalMeshComponent* Body = GetMesh();
 	if (Body->GetPhysicsAsset())

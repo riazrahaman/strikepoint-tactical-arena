@@ -7,6 +7,7 @@
 
 class UCameraComponent;
 class USkeletalMeshComponent;
+class UStaticMeshComponent;
 class USPWeaponComponent;
 class USPWeaponData;
 
@@ -77,6 +78,10 @@ private:
 	/** Seen only by the owner. */
 	UPROPERTY(VisibleAnywhere, Category = "View")
 	TObjectPtr<USkeletalMeshComponent> HeldWeapon;
+
+	/** Hands on that weapon. Moves with it. */
+	UPROPERTY(VisibleAnywhere, Category = "View")
+	TObjectPtr<UStaticMeshComponent> Arms;
 
 	/** Seen only by everyone else. */
 	UPROPERTY(VisibleAnywhere, Category = "View")

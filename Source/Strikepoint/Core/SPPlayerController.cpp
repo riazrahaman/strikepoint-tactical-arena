@@ -41,7 +41,7 @@ void ASPPlayerController::BeginPlay()
 	}
 	if (const USPMapData* Map = GetGameInstance()->GetSubsystem<USPCatalogSubsystem>()->SelectedMap)
 	{
-		UGameplayStatics::PlaySound2D(this, Map->AmbientLoop.LoadSynchronous(), 0.6f);
+		UGameplayStatics::SpawnSound2D(this, Map->AmbientLoop.LoadSynchronous(), 0.6f);
 	}
 }
 

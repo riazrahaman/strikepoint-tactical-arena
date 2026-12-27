@@ -11,6 +11,7 @@ class UAnimInstance;
 class UNiagaraSystem;
 class USkeletalMesh;
 class USoundBase;
+class UStaticMesh;
 class UTexture2D;
 class UWorld;
 
@@ -122,6 +123,10 @@ public:
 	/** Expected sockets: Muzzle, LeftHandIK, OpticMount, ShellEject. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assets", meta = (AssetBundles = "Menu,Match"))
 	TSoftObjectPtr<USkeletalMesh> Mesh;
+
+	/** Hands and sleeves around this weapon, seen by its owner only. Same origin as Mesh. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assets", meta = (AssetBundles = "Match"))
+	TSoftObjectPtr<UStaticMesh> FirstPersonArms;
 
 	/** Pose set for holding, aiming and reloading this weapon. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assets", meta = (AssetBundles = "Match"))

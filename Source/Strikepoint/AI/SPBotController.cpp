@@ -162,7 +162,7 @@ void ASPBotController::Fight()
 
 	if (Now >= NextErrorTime)
 	{
-		const float Settled = FMath::GetMappedRangeValueClamped(FVector2f(0.f, 2.5f), FVector2f(1.f, 0.3f), static_cast<float>(Now - SpottedTime));
+		const float Settled = FMath::GetMappedRangeValueClamped(FVector2f(0.f, 2.5f), FVector2f(1.f, 0.35f), static_cast<float>(Now - SpottedTime));
 		Error = FRotator(FMath::FRandRange(-0.6f, 0.6f), FMath::FRandRange(-1.f, 1.f), 0.f) * (AimError * Settled);
 		NextErrorTime = Now + FMath::FRandRange(0.25, 0.5);
 	}

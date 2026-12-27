@@ -30,11 +30,11 @@ public:
 	float ViewDistance = 6000.f;
 
 	UPROPERTY(EditAnywhere, Category = "Skill", meta = (Units = "s"))
-	float ReactionTime = 0.4f;
+	float ReactionTime = 0.6f;
 
 	/** Average miss at the moment of spotting. Shrinks while the bot keeps its target in view. */
 	UPROPERTY(EditAnywhere, Category = "Skill", meta = (Units = "deg"))
-	float AimError = 5.f;
+	float AimError = 7.f;
 
 	UPROPERTY(EditAnywhere, Category = "Skill")
 	float TurnSpeed = 7.f;

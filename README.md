@@ -10,8 +10,9 @@ You need Unreal Engine 5.9, Visual Studio 2026 with the C++ game workload, and G
 
 1. Clone this repository.
 2. Right-click `Strikepoint.uproject` and choose to generate project files, then build `StrikepointEditor` (Win64, Development).
-3. Run `SourceArt/Scripts/sp_build_project.py` as described at the top of that file. It imports the ship and builds the level.
-4. Open the project and press Play.
+3. Run `SourceArt/Scripts/sp_build_project.py`, then `sp_import_art.py`, as described at the top of the first file. They import the ship, weapons and sounds and build the level.
+4. For visible characters, copy the Mannequin folder (and `Variant_Shooter/Anims`) from Unreal's First Person template into `Content`. Epic's sample content is not included here.
+5. Open the project and press Play.
 
 ## Layout
 

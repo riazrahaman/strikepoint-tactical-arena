@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "Kismet/KismetSystemLibrary.h"
 #include "Lobby/SPMenuOperator.h"
+#include "Rendering/DrawElements.h"
 #include "UI/SPStyle.h"
 #include "UI/SSPSettingsPanel.h"
 #include "Widgets/Images/SImage.h"
@@ -28,7 +29,7 @@ namespace
 {
 	// The sheet is 1280 x 720 and so are all sizes here. The scale box fits them to any window.
 	constexpr float SheetWidth = 1280.f, SheetHeight = 720.f;
-	constexpr float LeftWidth = 282.f, CardWidth = 304.f, Gap = 20.f;
+	constexpr float LeftWidth = 282.f, CardWidth = 330.f, Gap = 20.f;
 
 	TSharedRef<STextBlock> Label(const TAttribute<FText>& Text, const FSlateFontInfo& Font, const TAttribute<FSlateColor>& Color = FSlateColor(SPStyle::Text))
 	{
@@ -81,17 +82,11 @@ void SSPHomeScreen::Construct(const FArguments& Args)
 	ChildSlot
 	[
 		SNew(SOverlay)
-		// Darkens the left side so text reads over the sea
-		+ SOverlay::Slot().HAlign(HAlign_Fill)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().FillWidth(0.54f)
-				[SNew(SImage).Image(SPStyle::White()).ColorAndOpacity(FLinearColor(0.004f, 0.009f, 0.013f, 0.55f))]
-			+ SHorizontalBox::Slot().FillWidth(0.46f)[SNullWidget::NullWidget]
-		]
 		+ SOverlay::Slot()
 		[
+			// Off until someone is chosen, so the keyboard can't reach the menu behind the sign-in
 			SNew(SScaleBox).Stretch(EStretch::ScaleToFit)
+			.IsEnabled_Lambda([this] { return Account.IsValid() && Account->IsReadyToPlay(); })
 			[
 				SNew(SBox).WidthOverride(SheetWidth).HeightOverride(SheetHeight)
 				[
@@ -103,6 +98,21 @@ void SSPHomeScreen::Construct(const FArguments& Args)
 		]
 		+ SOverlay::Slot()[BuildSignIn()]
 	];
+}
+
+int32 SSPHomeScreen::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Clip,
+	FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
+{
+	// Darkens the left side so text reads over the sea, and fades out towards the operator
+	const FVector2D Size(Geometry.GetLocalSize());
+	const FLinearColor Dark(0.004f, 0.009f, 0.013f, 0.62f);
+	const TArray<FSlateGradientStop> Stops = {
+		FSlateGradientStop(FVector2D::ZeroVector, Dark),
+		FSlateGradientStop(FVector2D(Size.X * 0.42, 0), Dark),
+		FSlateGradientStop(FVector2D(Size.X * 0.66, 0), Dark.CopyWithNewOpacity(0.f)),
+		FSlateGradientStop(FVector2D(Size.X, 0), Dark.CopyWithNewOpacity(0.f)) };
+	FSlateDrawElement::MakeGradient(Out, Layer, Geometry.ToPaintGeometry(), Stops, Orient_Vertical);
+	return SCompoundWidget::OnPaint(Args, Geometry, Clip, Out, Layer + 1, Style, bEnabled);
 }
 
 void SSPHomeScreen::Go(EPage Target)
@@ -271,7 +281,7 @@ TSharedRef<SWidget> SSPHomeScreen::BuildMatchCard()
 			.ToolTipText(Map->World.IsNull() ? LOCTEXT("MapLater", "This map is still being built") : FText::GetEmpty())
 			.OnClicked_Lambda([List, Item] { List->SelectMap(Item.Get()); return FReply::Handled(); })
 			[
-				Label(Map->ShortName.ToUpper(), SPStyle::Bold(10), TAttribute<FSlateColor>::CreateLambda([List, Item]
+				Label(Map->ShortName.ToUpper(), SPStyle::Bold(9), TAttribute<FSlateColor>::CreateLambda([List, Item]
 				{
 					return FSlateColor(List->SelectedMap == Item.Get() ? SPStyle::Amber : Item->World.IsNull() ? SPStyle::Quiet * 0.7f : SPStyle::Text);
 				}))
@@ -282,7 +292,7 @@ TSharedRef<SWidget> SSPHomeScreen::BuildMatchCard()
 	return Panel(
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight()[Label(LOCTEXT("Next", "NEXT MATCH"), SPStyle::Bold(12), FSlateColor(SPStyle::Quiet))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[Label(LOCTEXT("Mode", "DEATHMATCH \u2022 FREE-FOR-ALL"), SPStyle::Bold(17))]
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[Label(LOCTEXT("Mode", "DEATHMATCH \u2022 FREE-FOR-ALL"), SPStyle::Bold(16))]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
 			[Label(LOCTEXT("Rules", "FALL INTO WATER = RESPAWN  |  MOST KILLS WINS"), SPStyle::Bold(10), FSlateColor(SPStyle::Amber))]
 		+ SVerticalBox::Slot().AutoHeight()[MapPicture(144)]

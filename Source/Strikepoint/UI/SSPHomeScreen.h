@@ -22,6 +22,8 @@ public:
 	SLATE_END_ARGS()
 
 	void Construct(const FArguments& Args);
+	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Clip,
+		FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const override;
 
 private:
 	enum EPage : int32 { Home, Operators, Weapons, Maps, BattlePass, Store, Leaderboards, Settings, PageCount };

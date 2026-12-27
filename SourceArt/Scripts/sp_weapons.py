@@ -23,6 +23,8 @@ MATERIALS = {
     "MI_GunGlass": ((0.02, 0.05, 0.06), 0.05, 0.0, 0),
     "MI_GunReticle": ((1.0, 0.05, 0.02), 1.0, 0.0, 8),
     "MI_GunShell": ((0.45, 0.02, 0.015), 0.5, 0.0, 0),
+    "MI_Glove": ((0.20, 0.13, 0.07), 0.85, 0.0, 0),
+    "MI_Sleeve": ((0.10, 0.105, 0.06), 0.9, 0.0, 0),
     "MI_GunBrass": ((0.60, 0.38, 0.12), 0.3, 1.0, 0),
 }
 
@@ -358,10 +360,96 @@ def upright(part, x, y, z_from, z_to, radius, slot):
     part._paint(before, slot)
 
 
+# ---------------------------------------------------------------- first-person hands
+def limb(mesh, points, radii):
+    """A chain of rounded segments. The remesh in soft_part melts them together."""
+    points = [Vector(p) for p in points]
+    for point, radius in zip(points, radii):
+        bmesh.ops.create_icosphere(mesh, subdivisions=2, radius=radius, matrix=Matrix.Translation(point))
+    for one, two, r1, r2 in zip(points, points[1:], radii, radii[1:]):
+        way = two - one
+        turn = way.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        bmesh.ops.create_cone(mesh, cap_ends=True, segments=16, radius1=r1, radius2=r2, depth=way.length,
+                              matrix=Matrix.Translation((one + two) / 2) @ turn)
+
+
+def soft_part(collection, name, slot, chains, voxel, triangles):
+    mesh = bmesh.new()
+    for points, radii in chains:
+        limb(mesh, points, radii)
+    data = bpy.data.meshes.new(name)
+    mesh.to_mesh(data)
+    mesh.free()
+    draft = bpy.data.objects.new(f"{name}_draft", data)
+    collection.objects.link(draft)
+    remesh = draft.modifiers.new("Melt", "REMESH")
+    remesh.mode, remesh.voxel_size = "VOXEL", voxel
+    smooth = draft.modifiers.new("Smooth", "SMOOTH")
+    smooth.factor, smooth.iterations = 0.5, 4
+    bpy.context.view_layer.update()
+    count = sum(len(p.vertices) - 2 for p in draft.evaluated_get(bpy.context.evaluated_depsgraph_get()).data.polygons)
+    draft.modifiers.new("Reduce", "DECIMATE").ratio = min(1.0, triangles / count)
+    bpy.context.view_layer.update()
+    result = bpy.data.meshes.new_from_object(draft.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(draft)
+    result.materials.clear()
+    result.materials.append(material(slot))
+    layer = result.uv_layers.new(name="UVMap")
+    for polygon in result.polygons:
+        polygon.use_smooth = True
+        u, v = [i for i in range(3) if i != max(range(3), key=lambda i: abs(polygon.normal[i]))]
+        for loop in polygon.loop_indices:
+            co = result.vertices[result.loops[loop].vertex_index].co
+            layer.data[loop].uv = (co[u] * 4, co[v] * 4)
+    collection.objects.link(bpy.data.objects.new(name, result))
+
+
+def arms(name, grip_top, grip_bottom, trigger, guard):
+    """grip points and trigger: (x, z). guard: (x of the left hand, bottom z, half width)."""
+    out = new_collection(name)
+    top, bottom = Vector((grip_top[0], 0, grip_top[1])), Vector((grip_bottom[0], 0, grip_bottom[1]))
+    glove, sleeve = [], []
+
+    # Right hand: palm behind the grip, three fingers around it, index on the trigger
+    for side in (-0.018, -0.030):
+        glove.append(([top + Vector((-0.026, side, 0.002)), bottom + Vector((-0.022, side, 0.010))], [0.016, 0.014]))
+    for i in range(3):
+        c = top.lerp(bottom, 0.18 + i * 0.32)
+        glove.append(([c + Vector(p) for p in ((-0.018, -0.033, 0), (0.018, -0.033, 0), (0.033, -0.010, 0), (0.026, 0.019, 0), (0.006, 0.026, 0))],
+                      [0.0115, 0.0105, 0.0100, 0.0095, 0.0085]))
+    glove.append(([top + Vector((-0.016, -0.034, 0.004)), top + Vector((0.022, -0.030, 0.010)), Vector((trigger[0] + 0.004, -0.010, trigger[1]))],
+                  [0.0115, 0.0100, 0.0085]))
+    glove.append(([top + Vector(p) for p in ((-0.032, -0.012, 0.004), (-0.020, 0.018, 0.008), (0.018, 0.026, 0.002))], [0.015, 0.012, 0.0095]))
+    wrist = top + Vector((-0.062, -0.034, -0.040))
+    glove.append(([top + Vector((-0.032, -0.024, -0.010)), wrist], [0.020, 0.027]))
+    elbow = top + Vector((-0.290, -0.130, -0.230))
+    sleeve.append(([wrist.lerp(elbow, 0.03), wrist.lerp(elbow, 0.10), wrist.lerp(elbow, 0.55), elbow], [0.032, 0.036, 0.043, 0.052]))
+
+    # Left hand: palm under the fore-end, fingers up the right side, thumb up the left
+    x, low, half = guard
+    for y in (-0.012, 0.004, 0.018):
+        glove.append(([(x - 0.045, y, low - 0.015), (x + 0.040, y, low - 0.013)], [0.015, 0.014]))
+    for i in range(4):
+        at = x - 0.036 + i * 0.0245
+        reach = (0.040, 0.046, 0.044, 0.036)[i]
+        glove.append(([(at, -0.014, low - 0.014), (at + 0.002, -half - 0.010, low - 0.002), (at + 0.004, -half - 0.011, low + reach * 0.6),
+                       (at + 0.004, -half - 0.004, low + reach)], [0.0120, 0.0110, 0.0100, 0.0085]))
+    glove.append(([(x - 0.034, 0.016, low - 0.012), (x - 0.018, half + 0.010, low + 0.006), (x + 0.012, half + 0.010, low + 0.032)], [0.0155, 0.0120, 0.0095]))
+    wrist = Vector((x - 0.085, 0.022, low - 0.034))
+    glove.append(([(x - 0.042, 0.006, low - 0.017), wrist], [0.020, 0.027]))
+    elbow = Vector((x - 0.330, 0.170, low - 0.270))
+    sleeve.append(([wrist.lerp(elbow, 0.03), wrist.lerp(elbow, 0.10), wrist.lerp(elbow, 0.55), elbow], [0.032, 0.036, 0.043, 0.052]))
+
+    soft_part(out, f"{name}_Gloves", "MI_Glove", glove, 0.0022, 9000)
+    soft_part(out, f"{name}_Sleeves", "MI_Sleeve", sleeve, 0.005, 2000)
+
+
 def main():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     m4a1()
     shotgun()
+    arms("SM_W01_Arms", (0.010, -0.018), (-0.012, -0.082), (0.058, -0.010), (0.262, 0.0245, 0.0275))
+    arms("SM_W06_Arms", (-0.004, -0.026), (-0.024, -0.100), (0.068, -0.012), (0.350, -0.0135, 0.0240))
     os.makedirs(os.path.dirname(BLEND), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(BLEND), compress=True)
     for collection in bpy.data.collections:
