@@ -9,6 +9,7 @@ Saved/
 *.vsconfig
 *.blend1
 __pycache__/
+/Builds/
 # Epic sample content is added locally and must not be redistributed as source
 /Content/Characters/Mannequins/
 /Content/Variant_Shooter/
