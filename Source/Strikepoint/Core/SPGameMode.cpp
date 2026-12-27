@@ -1,18 +1,18 @@
 #include "Core/SPGameMode.h"
 
+#include "Account/SPAccountSubsystem.h"
 #include "AI/SPBotController.h"
 #include "Core/SPCharacter.h"
 #include "Core/SPGameState.h"
 #include "Core/SPPlayerController.h"
 #include "Core/SPPlayerState.h"
-#include "Core/SPSettings.h"
 #include "Data/SPCatalogSubsystem.h"
 #include "Data/SPDataAssets.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerStart.h"
-#include "Kismet/GameplayStatics.h"
+#include "Lobby/SPLobbyGameMode.h"
 #include "TimerManager.h"
 
 namespace
@@ -59,6 +59,11 @@ void ASPGameMode::StartPlay()
 void ASPGameMode::HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer)
 {
 	GiveLoadout(NewPlayer, false);
+	const USPAccountSubsystem* Account = GetGameInstance()->GetSubsystem<USPAccountSubsystem>();
+	if (NewPlayer->IsLocalController() && NewPlayer->PlayerState && !Account->DisplayName.IsEmpty())
+	{
+		NewPlayer->PlayerState->SetPlayerName(Account->DisplayName);
+	}
 	Super::HandleStartingNewPlayer_Implementation(NewPlayer);
 }
 
@@ -318,19 +323,18 @@ void ASPGameMode::EndMatch(ASPPlayerState* Winner)
 	{
 		Character->Freeze();
 	}
+	if (const APlayerController* Local = GetWorld()->GetFirstPlayerController())
+	{
+		if (const ASPPlayerState* Me = Local->GetPlayerState<ASPPlayerState>())
+		{
+			GetGameInstance()->GetSubsystem<USPAccountSubsystem>()->AddMatch(Me == Winner, Me->Kills);
+		}
+	}
 	FTimerHandle Unused;
 	GetWorldTimerManager().SetTimer(Unused, this, &ASPGameMode::LeaveMatch, ResultsTime, false);
 }
 
 void ASPGameMode::LeaveMatch()
 {
-	const TSoftObjectPtr<UWorld> Lobby = GetDefault<USPSettings>()->LobbyMap;
-	if (Lobby.IsNull())
-	{
-		UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
-	}
-	else
-	{
-		UGameplayStatics::OpenLevelBySoftObjectPtr(this, Lobby);
-	}
+	ASPLobbyGameMode::Open(this);
 }

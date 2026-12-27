@@ -7,6 +7,7 @@
 
 class ASPCharacter;
 class SSPMatchHud;
+class SSPPauseMenu;
 class UInputAction;
 class UInputMappingContext;
 struct FInputActionValue;
@@ -39,6 +40,9 @@ public:
 	bool bLastHitHead = false;
 	FString LastVictim;
 
+	/** Opens or closes the Esc menu. Time stops only when nobody else is in the match. */
+	void TogglePause();
+
 	bool IsScoreboardHeld() const { return bScoreboard; }
 
 protected:
@@ -70,5 +74,6 @@ private:
 	TMap<FName, TObjectPtr<UInputAction>> Actions;
 
 	TSharedPtr<SSPMatchHud> Hud;
+	TSharedPtr<SSPPauseMenu> PauseMenu;
 	bool bScoreboard = false;
 };

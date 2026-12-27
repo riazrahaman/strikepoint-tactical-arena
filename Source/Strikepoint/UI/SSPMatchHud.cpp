@@ -23,8 +23,6 @@ namespace
 {
 	constexpr double FeedTime = 6.0;
 
-	const FSlateBrush* White() { return FCoreStyle::Get().GetBrush("WhiteBrush"); }
-
 	TSharedRef<STextBlock> Label(const TAttribute<FText>& Text, const FSlateFontInfo& Font, const TAttribute<FSlateColor>& Color)
 	{
 		return SNew(STextBlock).Text(Text).Font(Font).ColorAndOpacity(Color)
@@ -54,7 +52,7 @@ void SSPMatchHud::Construct(const FArguments& Args)
 		// Falling in: the screen floods, then the message sits on top.
 		+ SOverlay::Slot()
 		[
-			SNew(SImage).Image(White()).ColorAndOpacity_Lambda([this]
+			SNew(SImage).Image(SPStyle::White()).ColorAndOpacity_Lambda([this]
 			{
 				const float Age = Player.IsValid() ? Since(Player->WaterFallTime) : 100.f;
 				return FSlateColor(FLinearColor(0.004f, 0.05f, 0.075f, Age < 5.f ? FMath::Clamp(Age / 0.25f, 0.f, 0.94f) : 0.f));
@@ -104,7 +102,7 @@ TSharedRef<SWidget> SSPMatchHud::BuildStatus()
 			SNew(SBox).WidthOverride(220).HeightOverride(5)
 			[
 				SNew(SProgressBar)
-				.BackgroundImage(White()).FillImage(White())
+				.BackgroundImage(SPStyle::White()).FillImage(SPStyle::White())
 				.Percent_Lambda([this]
 				{
 					const ASPCharacter* Fighter = GetFighter();
@@ -199,7 +197,7 @@ TSharedRef<SWidget> SSPMatchHud::BuildCentre()
 		]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
 		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(SPStyle::Panel).Padding(24)
+			SNew(SBorder).BorderImage(SPStyle::White()).BorderBackgroundColor(SPStyle::Panel).Padding(24)
 			.Visibility_Lambda([this]
 			{
 				const bool bEnded = GetMatch() && GetMatch()->Phase == ESPMatchPhase::Ended;
@@ -324,7 +322,7 @@ void SSPMatchHud::AddKill(const FSPKillEvent& Event)
 			: FText::Format(LOCTEXT("Shot", "{0} shot {1} \u00b7 {2}"), Killer, Victim, Event.Weapon);
 	}
 
-	const TSharedRef<SWidget> Row = SNew(SBorder).BorderImage(White()).BorderBackgroundColor(SPStyle::Panel).Padding(FMargin(12, 6))
+	const TSharedRef<SWidget> Row = SNew(SBorder).BorderImage(SPStyle::White()).BorderBackgroundColor(SPStyle::Panel).Padding(FMargin(12, 6))
 		[Label(Line, SPStyle::Regular(12), FSlateColor(bMine ? SPStyle::Amber : SPStyle::Text))];
 	Feed->AddSlot().AutoHeight().HAlign(HAlign_Right).Padding(0, 0, 0, 4)[Row];
 	FeedLines.Emplace(FSlateApplication::Get().GetCurrentTime(), Row);

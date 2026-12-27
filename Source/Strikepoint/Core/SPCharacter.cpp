@@ -29,7 +29,7 @@ namespace
 
 	// Where the weapon sits in view, in camera space: forward, right, up
 	const FVector HipPose(38.f, 14.f, -14.f);
-	const FVector AimPose(30.f, 0.f, -9.f);
+	const FVector AimPose(30.f, 0.f, -12.f);
 	const FVector SprintPose(30.f, 10.f, -24.f);
 }
 
@@ -123,6 +123,7 @@ void ASPCharacter::Equip()
 		GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_SPWeapon, ECR_Ignore);
 	}
 	BodyWeapon->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, Settings->HandSocket);
+	BodyWeapon->SetRelativeTransform(Settings->HandGrip);
 
 	if (HasAuthority())
 	{
@@ -205,7 +206,12 @@ void ASPCharacter::Tick(float DeltaTime)
 	const float Speed = GetVelocity().Size2D();
 	SwayTime += DeltaTime * FMath::Max(Speed / 60.f, 1.5f);
 	const float Sway = FMath::Lerp(0.15f, 0.7f, FMath::Min(Speed / SprintSpeed, 1.f)) * (1.f - Aim * 0.85f);
-	FVector Pose = FMath::Lerp(IsSprinting() ? SprintPose : HipPose, AimPose, Aim);
+	FVector SightPose = AimPose;
+	if (HeldWeapon->GetBoneIndex(TEXT("Sight")) != INDEX_NONE)
+	{
+		SightPose.Z = -HeldWeapon->GetSocketTransform(TEXT("Sight"), RTS_Component).GetLocation().Z;
+	}
+	FVector Pose = FMath::Lerp(IsSprinting() ? SprintPose : HipPose, SightPose, Aim);
 	Pose += FVector(-5.f * Weapons->GetKick(), FMath::Sin(SwayTime) * Sway, FMath::Abs(FMath::Cos(SwayTime)) * Sway);
 	if (Weapons->IsReloading())
 	{

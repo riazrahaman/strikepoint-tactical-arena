@@ -6,10 +6,10 @@
 #include "SPSettings.generated.h"
 
 class UAnimInstance;
+class UAnimSequence;
 class UNiagaraSystem;
 class USkeletalMesh;
 class USoundBase;
-class UWorld;
 
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "Strikepoint"))
 class STRIKEPOINT_API USPSettings : public UDeveloperSettings
@@ -19,9 +19,13 @@ class STRIKEPOINT_API USPSettings : public UDeveloperSettings
 public:
 	virtual FName GetCategoryName() const override { return TEXT("Game"); }
 
-	/** Opened after a match. Empty: the same map starts again. */
-	UPROPERTY(Config, EditAnywhere, Category = "Maps")
-	TSoftObjectPtr<UWorld> LobbyMap;
+	/** OAuth client of type "Desktop app" from Google Cloud. Public by design. Empty hides Google sign-in. */
+	UPROPERTY(Config, EditAnywhere, Category = "Sign-in")
+	FString GoogleClientId;
+
+	/** Only if Google insists on it. Never commit a value: set it on the PC that makes the build. */
+	UPROPERTY(Config, EditAnywhere, Category = "Sign-in")
+	FString GoogleClientSecret;
 
 	/** Used by operators whose data asset has no body mesh yet. */
 	UPROPERTY(Config, EditAnywhere, Category = "Characters")
@@ -33,6 +37,14 @@ public:
 	/** Bone or socket on the body that holds the weapon others see. */
 	UPROPERTY(Config, EditAnywhere, Category = "Characters")
 	FName HandSocket = TEXT("hand_r");
+
+	/** How the weapon's grip sits in that hand. */
+	UPROPERTY(Config, EditAnywhere, Category = "Characters")
+	FTransform HandGrip;
+
+	/** Looping pose for the operator on the home screen. */
+	UPROPERTY(Config, EditAnywhere, Category = "Characters")
+	TSoftObjectPtr<UAnimSequence> MenuIdle;
 
 	UPROPERTY(Config, EditAnywhere, Category = "Sound")
 	TSoftObjectPtr<USoundBase> SplashSound;

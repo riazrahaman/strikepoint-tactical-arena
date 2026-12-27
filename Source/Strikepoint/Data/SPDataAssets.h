@@ -149,6 +149,11 @@ class STRIKEPOINT_API USPMapData : public USPDefinition
 	GENERATED_BODY()
 
 public:
+	/** For the small map buttons on the home screen. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map")
+	FText ShortName;
+
+	/** Empty while a map is still being built. The menu then shows it as not available. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map")
 	TSoftObjectPtr<UWorld> World;
 

@@ -66,8 +66,7 @@ EDataValidationResult USPMapData::IsDataValid(FDataValidationContext& Context) c
 	EDataValidationResult Result = Super::IsDataValid(Context);
 	if (World.IsNull())
 	{
-		Context.AddError(LOCTEXT("NoWorld", "World is not set, so this map cannot be started."));
-		Result = EDataValidationResult::Invalid;
+		Context.AddWarning(LOCTEXT("NoWorld", "World is not set, so this map cannot be started."));
 	}
 	return Result;
 }

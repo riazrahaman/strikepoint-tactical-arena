@@ -1,7 +1,11 @@
 #include "Core/SPPlayerController.h"
 
+#include "Account/SPAccountSubsystem.h"
 #include "Core/SPCharacter.h"
 #include "Core/SPSettings.h"
+#include "Data/SPCatalogSubsystem.h"
+#include "Data/SPDataAssets.h"
+#include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
@@ -13,6 +17,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 #include "UI/SSPMatchHud.h"
+#include "UI/SSPPauseMenu.h"
 #include "Weapons/SPWeaponComponent.h"
 
 namespace
@@ -34,6 +39,10 @@ void ASPPlayerController::BeginPlay()
 		SAssignNew(Hud, SSPMatchHud).Player(this);
 		Viewport->AddViewportWidgetContent(Hud.ToSharedRef(), 10);
 	}
+	if (const USPMapData* Map = GetGameInstance()->GetSubsystem<USPCatalogSubsystem>()->SelectedMap)
+	{
+		UGameplayStatics::PlaySound2D(this, Map->AmbientLoop.LoadSynchronous(), 0.6f);
+	}
 }
 
 void ASPPlayerController::EndPlay(const EEndPlayReason::Type Reason)
@@ -41,8 +50,13 @@ void ASPPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport(); Viewport && Hud)
 	{
 		Viewport->RemoveViewportWidgetContent(Hud.ToSharedRef());
+		if (PauseMenu)
+		{
+			Viewport->RemoveViewportWidgetContent(PauseMenu.ToSharedRef());
+		}
 	}
 	Hud.Reset();
+	PauseMenu.Reset();
 	Super::EndPlay(Reason);
 }
 
@@ -141,6 +155,10 @@ void ASPPlayerController::SetupInputComponent()
 	Input->BindAction(Button(TEXT("Primary"), { EKeys::One }), ETriggerEvent::Started, this, &ASPPlayerController::SelectSlot, 0);
 	Input->BindAction(Button(TEXT("Secondary"), { EKeys::Two }), ETriggerEvent::Started, this, &ASPPlayerController::SelectSlot, 1);
 
+	// P as well, because Esc stops the game when it runs inside the editor
+	Input->BindAction(Button(TEXT("Menu"), { EKeys::Escape, EKeys::P, EKeys::Gamepad_Special_Right }),
+		ETriggerEvent::Started, this, &ASPPlayerController::TogglePause);
+
 	if (UEnhancedInputLocalPlayerSubsystem* System = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
 	{
 		System->AddMappingContext(Mapping, 0);
@@ -162,7 +180,8 @@ void ASPPlayerController::Look(const FInputActionValue& Value)
 {
 	const FVector2D Axis = Value.Get<FVector2D>();
 	const ASPCharacter* Fighter = GetFighter();
-	const float Scale = MouseSpeed * (Fighter ? FMath::Lerp(1.f, 0.65f, Fighter->Weapons->GetAimAlpha()) : 1.f);
+	const float Speed = MouseSpeed * GetGameInstance()->GetSubsystem<USPAccountSubsystem>()->MouseSensitivity;
+	const float Scale = Speed * (Fighter ? FMath::Lerp(1.f, 0.65f, Fighter->Weapons->GetAimAlpha()) : 1.f);
 	FRotator View = GetControlRotation();
 	View.Yaw += Axis.X * Scale;
 	View.Pitch = FMath::ClampAngle(View.Pitch + Axis.Y * Scale, -88.f, 88.f);
@@ -245,6 +264,35 @@ void ASPPlayerController::NextWeapon()
 void ASPPlayerController::Scoreboard(bool bShow)
 {
 	bScoreboard = bShow;
+}
+
+void ASPPlayerController::TogglePause()
+{
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	const bool bAlone = GetNetMode() == NM_Standalone;
+	if (PauseMenu)
+	{
+		Viewport->RemoveViewportWidgetContent(PauseMenu.ToSharedRef());
+		PauseMenu.Reset();
+		SetInputMode(FInputModeGameOnly());
+		SetShowMouseCursor(false);
+	}
+	else
+	{
+		if (ASPCharacter* Fighter = GetFighter())
+		{
+			Fighter->Weapons->Stop();       // the release of a held button would be missed
+			Fighter->SetSprinting(false);
+		}
+		SAssignNew(PauseMenu, SSPPauseMenu).Player(this);
+		Viewport->AddViewportWidgetContent(PauseMenu.ToSharedRef(), 20);
+		SetInputMode(FInputModeUIOnly().SetWidgetToFocus(PauseMenu));
+		SetShowMouseCursor(true);
+	}
+	if (bAlone)
+	{
+		SetPause(PauseMenu.IsValid());
+	}
 }
 
 // ------------------------------------------------------------------ feedback
