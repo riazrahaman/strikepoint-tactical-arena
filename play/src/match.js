@@ -7,16 +7,16 @@ import { GUNS, loadGuns } from './guns.js';
 import { Level } from './level.js';
 import { loadTables, picturesReady, shared } from './looks.js';
 
-export const RULES = { kills: 25, seconds: 600, sudden: 60, respawn: 3, waterRespawn: 1.5, pushCredit: 5, bots: 5 };
+export const RULES = { kills: 25, seconds: 600, sudden: 60, respawn: 3, waterRespawn: 1.5, pushCredit: 5, bots: 5, penalty: false };
 const NAMES = ['Harrow', 'Kestrel', 'Dune', 'Moss', 'Tarn', 'Quill', 'Ember', 'Slate', 'Wren', 'Flint'];
 const { PI, min, max, random, tan, atan, sin, cos, sqrt } = Math;
 const pick = list => list[Math.floor(random() * list.length)];
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), muzzle = new THREE.Vector3(), way = new THREE.Vector3(), end = new THREE.Vector3(), side = new THREE.Vector3();
 
 export class Match {
-  /** choice: { map, operator, skin, guns: [primary, secondary], name } */
+  /** choice: { map, rules, list: [{ name, operator, skin, guns: [primary, secondary] }], you }. The list has the people, bots fill up. net: see online.js */
   constructor(renderer, choice, hud, sound, sharp) {
-    Object.assign(this, { renderer, choice, hud, sound, sharp, time: 0, phase: 'loading', fighters: [], bots: [], waiting: [], zoom: 0 });
+    Object.assign(this, { renderer, choice, hud, sound, sharp, time: 0, phase: 'loading', fighters: [], bots: [], waiting: [], zoom: 0, net: null, rules: choice.rules });
     this.eye = new THREE.Vector3();
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.06, 3200);
     this.boom = 2.8;
@@ -28,13 +28,10 @@ export class Match {
   async load() {
     const { choice } = this, tables = await loadTables();
     this.level = new Level(choice.map);
-    const everyone = [new Fighter(this, choice.name, { operator: choice.operator, skin: choice.skin, guns: choice.guns }, true)];
-    const first = Math.floor(random() * NAMES.length), heads = Object.keys(tables.operators), slots = [0, 1].map(s => Object.keys(GUNS).filter(g => GUNS[g].slot === s && !GUNS[g].manual));
-    for (let i = 0; i < RULES.bots; i++) {
-      // Everyone looks different for as long as there are operators left. No snipers: it is no fun to be on the other end
-      const operator = heads[(heads.indexOf(choice.operator) + 1 + i) % heads.length];
-      everyone.push(new Fighter(this, NAMES[(first + i) % NAMES.length], { operator, skin: Math.floor(random() * tables.operators[operator].skins.length), guns: slots.map(pick) }));
-    }
+    const everyone = choice.list.map((card, i) => new Fighter(this, card.name, { operator: card.operator, skin: card.skin, guns: card.guns }, i === choice.you));
+    const guest = this.net && !this.net.hosting;
+    for (const f of everyone) f.remote = guest ? !f.isPlayer : f.isPlayer ? false : !!choice.list[everyone.indexOf(f)].person;
+    for (const f of everyone) f.idle = !guest && f.remote;        // safe until its player has loaded the match
     await Promise.all([this.level.load(this.renderer, this.sharp), loadGuns(),
       this.sound.load(['Empty', 'Reload', 'Hit', 'Kill', 'Splash', this.level.look.step, this.level.look.air, ...new Set(everyone.flatMap(f => f.look.guns.map(g => GUNS[g].sound)))])]);
     await Promise.all(everyone.map(f => f.load()));
@@ -43,17 +40,26 @@ export class Match {
     this.paths = new Paths(this.level.nav);
     this.effects = new Effects(this.level, this.sharp);
     this.fighters = everyone;
-    this.player = everyone[0];
-    this.bots = everyone.slice(1).map(f => new Bot(this, f));
-    for (const f of everyone) this.start(f);
+    this.player = everyone[choice.you];
+    this.bots = guest ? [] : everyone.filter(f => !f.remote && !f.isPlayer).map(f => new Bot(this, f));
+    // A guest hears from the host where everyone starts
+    everyone.forEach((f, i) => guest ? f.spawn(this.level.info.spawns[i], 0) : this.start(f));
     this.aimCamera(1);
     await this.renderer.compileAsync(this.level.scene, this.camera);
   }
 
   begin() {
     this.phase = 'playing';
-    this.ends = this.time + RULES.seconds;
+    this.ends = this.time + this.rules.seconds;
+    this.net?.ready();
     this.sound.loop(this.level.look.air, 0.35);
+  }
+
+  /** The computer's players for a match, none of them looking like the people in it. No snipers: it is no fun to be on the other end. */
+  static bots(tables, people, count) {
+    const first = Math.floor(random() * NAMES.length), heads = Object.keys(tables.operators), slots = [0, 1].map(s => Object.keys(GUNS).filter(g => GUNS[g].slot === s && !GUNS[g].manual));
+    const free = heads.filter(h => !people.some(p => p.operator === h)), order = [...free, ...heads];
+    return Array.from({ length: count }, (_, i) => ({ name: NAMES[(first + i) % NAMES.length], operator: order[i], skin: Math.floor(random() * tables.operators[order[i]].skins.length), guns: slots.map(pick) }));
   }
 
   // ---------------------------------------------------------------- starts and score
@@ -72,44 +78,65 @@ export class Match {
     }).sort((p, q) => q.safe - p.safe);
     fighter.spawn(pick(options.slice(0, 3).filter(o => o.safe > options[0].safe - 15)).spot, this.time);
     this.bots.find(b => b.me === fighter)?.reset(this.time);
+    this.net?.spawn(fighter);
     if (fighter.isPlayer) this.hud.back();
   }
 
+  get guest() { return !!this.net && !this.net.hosting; }
+
   killed(victim, by, gun, head) {
-    victim.deaths++;
-    this.score(by);
     this.hud.feed(head ? `${by.name} shot ${victim.name} in the head · ${gun}` : `${by.name} shot ${victim.name} · ${gun}`, by.isPlayer || victim.isPlayer);
     if (by.isPlayer) { this.hud.message(`Eliminated ${victim.name}`, 1.6); this.sound.play('Kill', null, 0.7); }
     if (victim.isPlayer) this.hud.down(`Shot by ${by.name}`, RULES.respawn);
+    if (this.guest) return;
+    victim.deaths++;
+    this.score(by);
     this.waiting.push({ fighter: victim, at: this.time + RULES.respawn });
   }
 
   drowned(victim) {
-    const by = victim.attacker && this.time - victim.lastHurt < RULES.pushCredit ? victim.attacker : null;
-    if (by) { victim.deaths++; this.score(by); }
-    this.hud.feed(by ? `${by.name} knocked ${victim.name} into the water` : `${victim.name} fell in the water`, victim.isPlayer || by?.isPlayer);
     if (victim.isPlayer) this.hud.down('Water hazard', RULES.waterRespawn);
+    if (this.guest) return this.net.fell(victim);
+    const by = victim.attacker && this.time - victim.lastHurt < RULES.pushCredit ? victim.attacker : null;
+    if (this.rules.penalty && this.fighting) { victim.kills = max(victim.kills - 1, 0); victim.deaths++; }
+    else if (by) victim.deaths++;
+    if (by) this.score(by);
+    this.net?.fell(victim, by);
+    this.fellNews(victim, by);
     this.waiting.push({ fighter: victim, at: this.time + RULES.waterRespawn });
+  }
+
+  fellNews(victim, by) { this.hud.feed(by ? `${by.name} knocked ${victim.name} into the water` : `${victim.name} fell in the water`, victim.isPlayer || !!by?.isPlayer); }
+
+  /** The computer plays on for someone who left. */
+  takeOver(fighter) {
+    this.hud.feed(`${fighter.name} has left`, false);
+    Object.assign(fighter, { remote: false, idle: false, name: `${fighter.name.slice(0, 12)} bot` });
+    fighter.pull(false);
+    const bot = new Bot(this, fighter);
+    bot.reset(this.time);
+    this.bots.push(bot);
   }
 
   score(by) {
     if (!this.fighting) return;
     by.kills++;
-    if (by.kills >= RULES.kills || this.phase === 'sudden') this.finish();
+    if (by.kills >= this.rules.kills || this.phase === 'sudden') this.finish();
   }
 
   ranking() { return [...this.fighters].sort((p, q) => q.kills - p.kills || p.deaths - q.deaths); }
 
   finish() {
     this.phase = 'ended';
+    if (this.net?.hosting) this.net.end();
     for (const f of this.fighters) { f.trigger = f.aiming = false; f.wish.x = f.wish.z = 0; }
     this.onEnd?.(this.ranking());
   }
 
   clock() {
-    if (!this.fighting || this.time < this.ends) return;
+    if (this.guest || !this.fighting || this.time < this.ends) return;
     const [first, second] = this.ranking();
-    if (this.phase === 'playing' && first.kills === second.kills) {
+    if (this.phase === 'playing' && first.kills === second?.kills) {
       this.phase = 'sudden';
       this.ends = this.time + RULES.sudden;
       this.hud.message('Sudden death: the next kill wins', 4);
@@ -134,10 +161,17 @@ export class Match {
     return out.copy(a).addScaledVector(line, far);
   }
 
-  shoot(by) {
+  /** seen: the direction, when another device fired. That device decides what it hit, here it is only shown. */
+  shoot(by, seen) {
     const { data } = by.gun, from = by.eyes, aim = new THREE.Vector3();
-    if (by.isPlayer) this.aimPoint(aim).sub(from).normalize();
+    if (seen) {
+      aim.copy(seen);
+      by.protectedUntil = 0;
+      by.nextShot = this.time + 60 / data.rpm;
+      by.body.kick = min(by.body.kick + (data.climb > 1.5 ? 2 : 1), 2.2);
+    } else if (by.isPlayer) this.aimPoint(aim).sub(from).normalize();
     else by.aimWay(aim);
+    if (!seen) this.net?.shot(by, aim);
     by.body.socket('Muzzle', muzzle);
     const near = by.isPlayer || by.at.distanceToSquared(this.eye) < 4900, cone = by.spread() * PI / 180, totals = new Map();
     side.crossVectors(aim, b.set(0, 1, 0)).normalize();
@@ -168,7 +202,7 @@ export class Match {
     this.effects.shot(muzzle, data.climb > 1, by.isPlayer);
     if (near && !data.manual) { by.body.socket('ShellEject', a); this.effects.shell(a, side); }
     this.sound.play(data.sound, by.isPlayer ? null : muzzle, by.isPlayer ? 0.55 : 1, 0.96 + random() * 0.08, 7);
-    for (const [victim, { damage, head }] of totals) victim.hurt(damage, by, head, aim, this.time);
+    if (!seen) for (const [victim, { damage, head }] of totals) this.guest ? this.net.hit(victim, damage, head, aim) : victim.hurt(damage, by, head, aim, this.time);
     for (const bot of this.bots) bot.hear(by, data.noise);
   }
 
@@ -216,13 +250,14 @@ export class Match {
     for (const bot of this.bots) bot.update(dt, this.time);
     for (const f of this.fighters) {
       f.update(dt, this.time);
-      if (!f.fellIn && this.level.inWater(f.at)) f.fallIn();
+      if (!f.fellIn && !f.remote && this.level.inWater(f.at)) f.fallIn();
     }
     if (this.phase !== 'ended') {
       for (const it of this.waiting) if (this.time >= it.at) this.start(it.fighter);
       this.waiting = this.waiting.filter(it => this.time < it.at);
     }
     this.clock();
+    this.net?.update(dt);
     this.effects.update(dt);
     this.aimCamera(dt);
     for (const f of this.fighters) f.body.showNear(f.isPlayer || this.sharp && f.at.distanceToSquared(this.eye) < 110);

@@ -597,6 +597,16 @@ class Soldier:
             self.tube([base - frame[:, 2] * 0.16 + frame[:, 1] * 0.03, base + frame[:, 2] * 0.12 + frame[:, 1] * 0.03], 0.012, "Shell", rides, 10)
             self.box(base + frame[:, 2] * 0.17 + frame[:, 1] * 0.03, (0.020, 0.045, 0.10), "Metal", rides, frame, 0.004)
 
+    def cinch(self, s, center, low, high, depth, front=False):
+        """Presses the cloth of a leg in under tight gear, so it does not come through when the knee bends."""
+        points = self.shell[0]
+        away = points[:, :2] - center
+        far = np.linalg.norm(away, axis=1)
+        inside = np.clip(np.minimum(points[:, 2] - low, high - points[:, 2]) / 0.012 + 1, 0, 1) * (far < 0.16) * (points[:, 0] * (1 if s == "l" else -1) > 0)
+        if front:
+            inside *= np.clip((-away[:, 1] / np.maximum(far, 1e-6) - 0.55) / 0.2, 0, 1)
+        points[:, :2] -= away / np.maximum(far, 1e-6)[:, None] * (np.minimum(depth, far * 0.3) * inside)[:, None]
+
     def leg_gear(self):
         for side, s in ((1, "l"), (-1, "r")):           # knee pads
             knee = SPOT[f"calf_{s}"]
@@ -612,9 +622,11 @@ class Soldier:
             self.sheet(self.about(rows, center), 0.009, "Hard", (self.rigid(1, f"calf_{s}") + self.rigid(1, f"thigh_{s}")) / 2)     # stays on the bent knee
             for z in (knee[2] + 0.055, knee[2] - 0.060):
                 ring = np.radians(np.arange(0, 360, 20))
-                size = self.hug(ring, [z + 0.012, z - 0.012], self.legs[s], center) + 0.002
+                size = self.hug(ring, [z + 0.012, z - 0.012], self.legs[s], center) + 0.003
                 self.sheet([[(center[0] + math.sin(a) * size[r][c], center[1] - math.cos(a) * size[r][c], h) for c, a in enumerate(ring)] for r, h in enumerate((z + 0.012, z - 0.012))],
                            0.0035, "Strap", "cloth", closed=True)
+                self.cinch(s, center, z - 0.012, z + 0.012, 0.011)
+            self.cinch(s, center, knee[2] - 0.066, knee[2] + 0.068, 0.012, front=True)
             hip = SPOT[f"thigh_{s}"]
             z = hip[2] - 0.245
             center = (hip[0] + (knee[0] - hip[0]) * 0.55, hip[1])

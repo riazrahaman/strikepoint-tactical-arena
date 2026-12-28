@@ -338,3 +338,15 @@ body:not(.small) {
   #ring { left: calc(140px + var(--l)); bottom: calc(160px + var(--b)); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------------------------------------------------------------- squad */
+.square.friend { color: #fff; background: rgba(93, 200, 220, .28); }
+.square.friend b { font-size: 13px; }
+.page .line small { color: var(--quiet); font-weight: 600; }
+.page .line.you { color: var(--amber); }
+.page .link { width: 100%; box-sizing: border-box; padding: 10px 12px; margin: 6px 0 12px; font: inherit; font-size: 15px; color: #dfe8ec; background: rgba(0, 0, 0, .35); border: 1px solid var(--line); user-select: text; }
+.page .scroll > .box { margin: 4px 8px 8px 0; padding: 10px 18px; }
+body:not(.small) .squares .square:nth-child(2) { display: none; }
+button:disabled { opacity: .5; cursor: default; }
+.page .scroll > * { flex-shrink: 0; }
+body:not(.small) .page .card.wide { min-height: 0; } body:not(.small) .page .card.wide img { height: 62px; }

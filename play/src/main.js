@@ -3,9 +3,12 @@ import { me, save } from './account.js';
 import { progress } from './files.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
-import { quality } from './looks.js';
+import { MAPS } from './level.js';
+import { loadTables, quality } from './looks.js';
 import { Match } from './match.js';
 import { Menu } from './menu.js';
+import { cleanRules, Online } from './online.js';
+import { Room } from './room.js';
 import { Sound } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -15,7 +18,58 @@ let renderer, match, paused = false, last = 0, scale = 1, slow = 0, count = 0;
 const menu = new Menu({
   play, click: () => { sound.wake(); sound.load(['Click']).then(() => sound.play('Click', null, 0.4)); },
   changed: () => { sound.setVolume(me.volume); if (match) resize(); },
+  invite, leaveRoom: () => room?.close(), picked: () => room?.open && room.update(card(), me.map),
 });
+
+// ------------------------------------------------------------------ friends
+
+let room;
+const card = () => ({ name: me.name || 'You', operator: me.operator, skin: menu.skin, guns: [...me.guns] });
+
+async function openRoom() {
+  const { operators } = await loadTables();
+  return menu.room = room ??= new Room(operators, {
+    changed: () => menu.refresh(),
+    start: setup => play(setup),
+    message: (data, seat) => {
+      if (data.t !== 'stop') return match?.net?.message(data, seat);
+      if (match) home();
+      menu.notice('The host ended the match', 'You are still in the squad. The next match starts when the host starts it.');
+    },
+    left: seat => match?.net?.left(seat),
+    ended: why => {
+      if (match) home();
+      menu.notice(why, 'You can play on by yourself, or ask for a new link.');
+    },
+  });
+}
+
+/** Opens a room if there is none yet, and gives its link. */
+async function invite() {
+  await openRoom();
+  if (!room.open) await room.host(card());
+  room.update(card(), me.map);
+  return room.link;
+}
+
+async function join() {
+  const code = new URLSearchParams(location.hash.slice(1)).get('join');
+  if (!code) return;
+  history.replaceState(null, '', location.pathname);
+  if (match || starting) return;
+  await openRoom();
+  room.close();
+  menu.notice('Joining your friend', 'One moment.', true);
+  try {
+    await room.join(code, card());
+    menu.uncover();
+    menu.go('squad');
+  } catch (problem) {
+    console.warn(problem);
+    menu.notice('That did not work', problem.type === 'peer-unavailable' ? 'This invitation is no longer open. Ask your friend for a new link.' : 'Some networks block direct connections. Try another Wi-Fi or mobile data, and open the link again.');
+  }
+}
+addEventListener('hashchange', join);
 
 // ------------------------------------------------------------------ picture quality
 
@@ -53,21 +107,35 @@ function balance(dt) {
 // ------------------------------------------------------------------ playing
 
 let starting = false;
-async function play() {
-  if (starting) return;
+/** setup: what the host sent, for a guest. */
+async function play(setup) {
+  if (starting || (room?.open && !room.hosting && !setup)) return;
   starting = true;
   sound.wake();
   if (matchMedia('(pointer: coarse)').matches && document.documentElement.requestFullscreen && !document.fullscreenElement) {
     // Phones: the whole screen, on its side. Browsers that refuse just stay as they are.
     try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation?.lock?.('landscape'); } catch { /* fine */ }
   }
+  if (match) stop();
+  const map = setup && Object.hasOwn(MAPS, setup.map) ? setup.map : me.map;
   progress.asked = progress.done = 0;
-  menu.loading(0);
+  menu.loading(0, map);
   const watch = setInterval(() => menu.loading(progress.asked ? progress.done / progress.asked * 0.85 : 0.05), 120);
   try {
     match?.dispose();
     if (!renderer) makeRenderer();
-    match = new Match(renderer, { map: me.map, operator: me.operator, skin: menu.skin, guns: [...me.guns], name: me.name || 'You' }, hud, sound, sharp());
+    const rules = cleanRules(setup?.rules ?? me.rules), seats = room?.hosting ? [...room.seats] : [];
+    let list = setup?.list;
+    if (!list) {
+      const people = [card(), ...seats.map(s => ({ ...s.card, person: true }))];
+      list = [...people, ...Match.bots(await loadTables(), people, Math.max(rules.bots + 1 - people.length, 0))];
+      seats.forEach((s, i) => room.send({ t: 'start', map, rules, list, you: i + 1 }, s));
+    }
+    match = new Match(renderer, { map, rules, list, you: setup?.you ?? 0 }, hud, sound, sharp());
+    if (setup || seats.length) {
+      match.net = new Online(room, match);
+      match.net.seat(seats);
+    }
     match.onEnd = ended;
     resize();
     await match.load();
@@ -75,7 +143,7 @@ async function play() {
     document.body.classList.add('playing');
     canvas.hidden = $('hud').hidden = false;
     $('home').hidden = true;
-    hud.start();
+    hud.start(match.rules);
     match.begin();
     match.update(0.001);
     match.draw();                                   // the first picture takes longest, so it is made behind the loading screen
@@ -83,7 +151,8 @@ async function play() {
   } catch (problem) {
     console.error(problem);
     match = null;
-    menu.failed(play);
+    if (room?.open) room.close();
+    menu.failed(() => play());
     return;
   } finally {
     clearInterval(watch);
@@ -91,16 +160,22 @@ async function play() {
   }
   paused = false;
   menu.loaded();
-  if (input.touching) begin();
-  else menu.ready(begin);
+  if (input.touching) return begin();
+  menu.ready(begin);
+  if (match.net) { match.player.idle = true; run(); }             // the others don't wait
+}
+
+function run() {
+  last = performance.now();
+  renderer.setAnimationLoop(frame);
 }
 
 function begin() {
   menu.uncover();
   input.start(match);
   paused = false;
-  last = performance.now();
-  renderer.setAnimationLoop(frame);
+  match.player.idle = false;
+  run();
 }
 
 function frame(now) {
@@ -108,7 +183,7 @@ function frame(now) {
   balance((now - last) / 1000);
   last = now;
   if (dt <= 0) return;
-  input.update(dt);
+  if (input.on) input.update(dt);
   match.update(dt);
   match.draw();
 }
@@ -118,13 +193,23 @@ function pause() {
   paused = true;
   input.stop();
   match.player.pull(false);
-  renderer.setAnimationLoop(null);
-  sound.context?.suspend();
+  Object.assign(match.player.wish, { x: 0, z: 0, sprint: false });
+  if (!match.net) {                                 // with friends the match goes on
+    renderer.setAnimationLoop(null);
+    sound.context?.suspend();
+  }
   hud.board(false);
   menu.pause(() => { sound.wake(); begin(); }, home);
 }
 input.onPause = pause;
 document.addEventListener('visibilitychange', () => document.hidden && match && pause());
+// A hidden page draws nothing, but friends still need its match to go on
+setInterval(() => {
+  if (!document.hidden || !match?.net || match.phase === 'loading') return;
+  const now = performance.now();
+  for (let left = Math.min((now - last) / 1000, 1.2); left > 0; left -= 0.04) match?.update(Math.min(left, 0.04));
+  last = now;
+}, 100);
 
 function ended(order) {
   const mine = order.find(f => f.isPlayer);
@@ -134,7 +219,8 @@ function ended(order) {
   save();
   input.stop();
   hud.board(false);
-  setTimeout(() => menu.results(order, () => { stop(); play(); }, home), 1200);
+  const over = match;
+  setTimeout(() => match === over && menu.results(order, room?.open && !room.hosting ? null : () => { stop(); play(); }, home), 1200);
 }
 
 function stop() {
@@ -143,6 +229,7 @@ function stop() {
 }
 
 function home() {
+  if (room?.open && match.net) room.send({ t: room.hosting ? 'stop' : 'quit' });
   stop();
   sound.wake();
   input.stop();
@@ -158,7 +245,9 @@ function home() {
 
 addEventListener('resize', resize);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (match) { pause(); menu.failed(() => location.reload()); } });
-menu.open();
+menu.open().then(join);
 
 // For trying things out: play/#test exposes the pieces
-if (location.hash === '#test') Object.assign(window, { game: { get match() { return match; }, get renderer() { return renderer; }, menu, input, hud, frame, sound, THREE, play, stop } });
+if (new URLSearchParams(location.hash.slice(1)).has('test')) Object.assign(window, { game: { get match() { return match; }, get renderer() { return renderer; }, menu, input, hud, get room() { return room; }, frame, sound, THREE, play, stop } });
+// Closing the page tells friends at once
+addEventListener('pagehide', () => room?.close());

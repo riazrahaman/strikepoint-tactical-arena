@@ -20,7 +20,7 @@ const art = name => `assets/ui/${name}.webp`;
 
 export class Menu {
   constructor(actions) {
-    this.actions = actions;                         // play(), changed(), quality()
+    this.actions = actions;                         // play(), changed(), click(), invite(), leaveRoom(), picked()
     this.page = 'home';
   }
 
@@ -30,8 +30,15 @@ export class Menu {
     if (!this.heads.includes(me.operator)) me.operator = this.heads[0];
     this.fit();
     this.draw();
-    if (!me.name) this.askName();
+    if (!me.name) await new Promise(done => this.askName(done));
   }
+
+  /** The squad has changed. */
+  refresh() { if (this.tables && !document.body.classList.contains('playing')) this.draw(); }
+
+  /** Following a friend's lead: they choose the map and start the match. */
+  get follows() { return !!this.room?.open && !this.room.hosting; }
+  get map() { return this.follows && MAPS[this.room.map] ? this.room.map : me.map; }
 
   get operator() { return this.tables.operators[me.operator]; }
   get skin() { return Math.min(me.skins[me.operator] ?? 0, this.operator.skins.length - 1); }
@@ -55,6 +62,7 @@ export class Menu {
     Object.assign(me, changes);
     save();
     this.actions.click();
+    this.actions.picked();
     this.draw();
   }
 
@@ -76,10 +84,11 @@ export class Menu {
       next.onload = () => { $('hero').src = hero; };
       next.src = hero;
     }
-    const focus = document.activeElement?.dataset?.key, scroll = $('stage').querySelector('.page')?.scrollTop ?? 0, at = $('stage').scrollTop;
+    const focus = document.activeElement?.dataset?.key, scroll = this.shown === this.page ? $('stage').querySelector('.page .scroll')?.scrollTop ?? 0 : 0, at = $('stage').scrollTop;
     document.body.classList.toggle('paged', this.page !== 'home');
     $('stage').replaceChildren(this.top(), this.page === 'home' ? this.front() : this.sheet(), this.wardrobe(), this.foot());
-    $('stage').querySelector('.page')?.scrollTo(0, scroll);
+    this.shown = this.page;
+    $('stage').querySelector('.page .scroll')?.scrollTo(0, scroll);
     $('stage').scrollTop = at;
     if (focus) $('stage').querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
   }
@@ -93,25 +102,25 @@ export class Menu {
       make('button.player', { onclick: () => this.askName(), title: 'Change player' }, make('img', { src: art('T_Home_Avatar'), alt: '' }),
         make('span', {}, make('b', {}, `[OP] ${me.name.toUpperCase()}`), make('small', {}, `LVL ${level()} `, icon('Rank'), make('em', {}, rank()))),
         make('span.coins', {}, make('b', {}, icon('Coin'), credits().toLocaleString('en')), make('b.gold', {}, icon('Coin'), '0'))),
-      make('div.squares', {}, square('Plus', 'Store', 'store'), square('Mail', 'Messages', 'inbox'), square('Gear', 'Settings', 'settings')));
+      make('div.squares', {}, square('Plus', 'Store', 'store'), square('Invite', 'Play with friends', 'squad'), square('Mail', 'Messages', 'inbox'), square('Gear', 'Settings', 'settings')));
   }
 
   front() {
     const section = (name, title, detail, page) => make('button.section', { onclick: () => this.go(page), 'data-key': page }, icon(name), make('b', {}, title), make('small', {}, detail));
-    const others = Object.keys(MAPS).filter(m => m !== me.map), invite = () => this.invite();
+    const others = Object.keys(MAPS).filter(m => m !== this.map), names = this.room?.open ? this.room.names : [], ask = () => names.length ? this.go('squad') : this.invite();
     return make('div.front', {},
-      make('button.play', { onclick: () => this.actions.play(), 'data-key': 'play' }, make('b', {}, 'PLAY'), make('span', {}, 'MATCHMAKING')),
+      make('button.play', { onclick: () => this.play(), 'data-key': 'play' }, make('b', {}, 'PLAY'), make('span', {}, 'MATCHMAKING')),
       make('div.sections', {},
         section('Operators', 'OPERATORS', `(${this.heads.length}/6 UNLOCKED)`, 'operators'), section('Loadout', 'LOADOUT', '(WEAPONS & GEAR)', 'weapons'), section('Map', 'MAP SELECTION', '', 'maps'),
         section('BattlePass', 'BATTLE PASS', `(LVL ${level()})`, 'pass'), section('Leaderboards', 'LEADERBOARDS', '', 'record'), section('Store', 'STORE', '', 'store')),
       make('div.news', { style: `background-image:url(${art('T_Home_News')})` }, make('b', {}, 'NEWS'), make('p', {}, make('strong', {}, 'SEASON EVENT: CARGO SHIP ARENA LIVE!'), 'WATER HAZARD: FALL IN WATER = RESPAWN', make('br'), 'OBJECTIVE: MOST KILLS WINS')),
       make('section.match.corners', {},
-        make('h2', {}, 'CURRENT MATCHMAKING'), make('h3', {}, 'DEATHMATCH • FREE-FOR-ALL'), make('p.rules', {}, 'FALL INTO WATER = RESPAWN  |  MOST KILLS WINS'),
-        make('button.map', { onclick: () => this.go('maps'), 'aria-label': 'Choose a map' }, make('img', { src: art(MAPS[me.map].art), alt: '' }), make('small', {}, 'MAP SELECTOR'), make('b', {}, MAPS[me.map].name.toUpperCase())),
-        make('div.others', {}, ...others.map((m, i) => make(`button.box${i ? '' : '.lit'}`, { onclick: () => this.pick({ map: m }), 'data-key': `map${i}` }, MAPS[m].short.toUpperCase()))),
-        make('button.start', { onclick: () => this.actions.play(), 'data-key': 'start' }, make('b', {}, 'START MATCH'), make('span', {}, make('span.faint', {}, icon('Clock'), 'SEARCHING'), make('span', {}, icon('Target'), 'READY')))),
-      make('section.squad.corners', {}, make('h2', {}, 'SQUAD ', make('small', {}, '(1 / 4)')),
-        ...[1, 2, 3].map(() => make('button.square', { onclick: invite, 'aria-label': 'Invite a friend' }, icon('Plus'))), make('button.box.lit', { onclick: invite, 'data-key': 'invite' }, icon('Invite'), this.invited ?? 'INVITE FRIENDS')));
+        make('h2', {}, 'CURRENT MATCHMAKING'), make('h3', {}, 'DEATHMATCH • FREE-FOR-ALL'), make('p.rules', {}, `FALL INTO WATER = ${me.rules.penalty && !this.follows ? 'LOSE A KILL' : 'RESPAWN'}  |  MOST KILLS WINS`),
+        make('button.map', { onclick: () => this.go('maps'), 'aria-label': 'Choose a map' }, make('img', { src: art(MAPS[this.map].art), alt: '' }), make('small', {}, 'MAP SELECTOR'), make('b', {}, MAPS[this.map].name.toUpperCase())),
+        make('div.others', {}, ...others.map((m, i) => make(`button.box${i ? '' : '.lit'}`, { onclick: () => this.pick({ map: m }), 'data-key': `map${i}`, disabled: this.follows }, MAPS[m].short.toUpperCase()))),
+        make('button.start', { onclick: () => this.play(), 'data-key': 'start' }, make('b', {}, this.follows ? 'WAITING FOR HOST' : 'START MATCH'), make('span', {}, make(`span${this.follows ? '' : '.faint'}`, {}, icon('Clock'), 'SEARCHING'), make(`span${this.follows ? '.faint' : ''}`, {}, icon('Target'), 'READY')))),
+      make('section.squad.corners', {}, make('h2', {}, 'SQUAD ', make('small', {}, `(${names.length || 1} / 4)`)),
+        ...[0, 1, 2].map(i => { const name = names.filter((_, k) => k !== this.mine)[i]; return make(`button.square${name ? '.friend' : ''}`, { onclick: ask, 'aria-label': name ?? 'Invite a friend', title: name ?? '' }, name ? make('b', {}, name.slice(0, 2).toUpperCase()) : icon('Plus')); }), make('button.box.lit', { onclick: () => this.follows ? this.go('squad') : this.invite(), 'data-key': 'invite' }, icon('Invite'), this.invited ?? 'INVITE FRIENDS')));
   }
 
   foot() {
@@ -119,6 +128,10 @@ export class Menu {
     return make('footer', {}, make('div.chat', {}, icon('Chat'), make('b', {}, `[SQUAD] ${me.name}`), ': Ready up!'),
       make('div.season', {}, 'SEASON 1 ENDS IN: ', make('b', {}, `${two(left / 1440)}D ${two(left / 60 % 24)}H ${two(left % 60)}M`)));
   }
+
+  play() { this.follows ? this.go('squad') : this.actions.play(); }
+  /** Where you are in the list of names. The host is first. */
+  get mine() { return this.follows ? Math.max(this.room.names.lastIndexOf(me.name), 1) : 0; }
 
   swatch(skin) {
     const [cloth, gear] = [skin.shirt, skin.gear].map(name => `rgb(${this.tables.swatches[name]})`);
@@ -157,7 +170,11 @@ export class Menu {
   }
 
   mapsPage() {
-    return ['MAP SELECTION', ...Object.entries(MAPS).map(([id, m]) => make(`button.card.wide${id === me.map ? '.chosen' : ''}`, { onclick: () => this.pick({ map: id }), 'data-key': id }, make('img', { src: art(m.art), alt: '' }), make('span', {}, make('b', {}, m.name), make('small', {}, m.detail)), make('em', {}, id === me.map ? 'SELECTED' : 'CHOOSE')))];
+    const now = me.rules, set = (name, key, options) => make('div.line', {}, name, make('span.choice', {}, ...options.map(([value, label]) => make(`button.box${now[key] === value ? '.lit' : ''}`, { onclick: () => this.pick({ rules: { ...now, [key]: value } }), 'data-key': `${key}${value}` }, label))));
+    if (this.follows) return ['MAP SELECTION', make('p', {}, 'The host of your squad chooses the map and the rules.')];
+    return ['MAP SELECTION', ...Object.entries(MAPS).map(([id, m]) => make(`button.card.wide${id === me.map ? '.chosen' : ''}`, { onclick: () => this.pick({ map: id }), 'data-key': id }, make('img', { src: art(m.art), alt: '' }), make('span', {}, make('b', {}, m.name), make('small', {}, m.detail)), make('em', {}, id === me.map ? 'SELECTED' : 'CHOOSE'))),
+      make('h4', {}, 'MATCH RULES'), set('Kills to win', 'kills', [[10, '10'], [25, '25'], [50, '50']]), set('Time', 'seconds', [[300, '5 MIN'], [600, '10 MIN'], [900, '15 MIN']]),
+      set('Computer players', 'bots', [[3, '3'], [5, '5'], [7, '7']]), set('Falling in the water', 'penalty', [[false, 'NO PENALTY'], [true, 'COSTS A KILL']]), make('p', {}, 'Friends in your squad take the places of computer players.')];
   }
 
   passPage() {
@@ -170,7 +187,18 @@ export class Menu {
 
   recordPage() {
     const line = (name, value) => make('div.line', {}, name, make('b', {}, String(value)));
-    return ['LEADERBOARDS', line('Rank', rank()), line('Matches', me.matches), line('Wins', me.wins), line('Kills', me.kills), make('p', {}, 'Your record is kept in this browser. Matches are against computer players for now.')];
+    return ['LEADERBOARDS', line('Rank', rank()), line('Matches', me.matches), line('Wins', me.wins), line('Kills', me.kills), make('p', {}, 'Your record is kept in this browser. Matches with friends count too.')];
+  }
+
+  squadPage() {
+    const { room } = this, text = this.invited ?? 'INVITE FRIENDS';
+    if (!room?.open) return ['SQUAD', make('p', {}, 'Play with up to three friends, on any mix of phones, tablets and computers. Send them your link: whoever opens it joins your squad.'), make('button.box.gold', { onclick: () => this.invite(), 'data-key': 'ask' }, text)];
+    if (room.state !== 'on') return ['SQUAD', make('p', {}, 'Connecting ...')];
+    return ['SQUAD', ...room.names.map((name, i) => make(`div.line${i === this.mine ? '.you' : ''}`, {}, name, make('small', {}, i ? i === this.mine ? 'YOU' : 'READY' : 'HOST'))),
+      make('p', {}, this.follows ? `${room.names[0] ?? 'The host'} chooses the map and starts the match. You will be taken there.` : room.names.length > 1 ? 'Start the match when everyone is here. Keep this page open: the match runs on your device.' : 'Waiting for friends to open your link. Keep this page open.'),
+      this.follows ? null : make('input.link', { type: 'text', readOnly: true, value: room.link, 'aria-label': 'Your link', onclick: e => e.target.select() }),
+      this.follows ? null : make('button.box.lit', { onclick: () => this.invite(), 'data-key': 'ask' }, text), this.follows ? null : make('button.box.gold', { onclick: () => this.play(), 'data-key': 'go' }, 'START MATCH'),
+      make('button.box', { onclick: () => { this.actions.leaveRoom(); this.go('home'); }, 'data-key': 'quit' }, this.follows ? 'LEAVE THE SQUAD' : 'CLOSE THE SQUAD')].filter(Boolean);
   }
 
   settingsPage() { return ['SETTINGS', ...this.settings()]; }
@@ -191,15 +219,17 @@ export class Menu {
   // ---------------------------------------------------------------- over everything
 
   async invite() {
-    const url = location.href.split('#')[0];
     this.actions.click();
+    let url;
+    try { url = await this.actions.invite(); } catch { return this.notice('No connection', 'Inviting friends needs the internet. Check your connection and try again.'); }
+    if (this.page !== 'squad') this.go('squad');
     try {
       if (navigator.share) return await navigator.share({ title: 'Strikepoint: Tactical Arena', url });
       await navigator.clipboard.writeText(url);
       this.invited = 'LINK COPIED';
     } catch { return; }
     this.draw();
-    setTimeout(() => { this.invited = null; if (this.page === 'home' && $('cover').hidden) this.draw(); }, 2200);
+    setTimeout(() => { this.invited = null; if ($('cover').hidden) this.refresh(); }, 2200);
   }
 
   cover(kind, ...content) {
@@ -210,17 +240,21 @@ export class Menu {
 
   uncover() { $('cover').hidden = true; }
 
-  askName() {
+  notice(title, text, busy = false) {
+    this.cover('dialog', make('div.dialog', {}, make('h1', {}, title), make('p', {}, text), busy ? null : make('button.box.gold', { onclick: () => { this.uncover(); this.draw(); } }, 'OK')));
+  }
+
+  askName(after) {
     const box = make('input', { type: 'text', maxLength: 16, placeholder: 'Your name', value: me.google ? '' : me.name, 'aria-label': 'Your name', autocomplete: 'off', spellcheck: false });
-    const done = () => { this.uncover(); this.draw(); };
+    const done = () => { this.uncover(); this.actions.picked(); this.draw(); after?.(); };
     const google = make('div.google');
     this.cover('dialog', make('form.dialog', { onsubmit: e => { e.preventDefault(); playAsGuest(box.value); done(); } }, make('h1', {}, 'Who is playing?'), make('p', {}, 'Your name is shown in the match. Your record stays in this browser.'), GOOGLE_CLIENT_ID ? google : null, box, make('button.box.gold', { type: 'submit' }, 'PLAY AS GUEST'), me.name ? make('button.box', { type: 'button', onclick: done }, 'CANCEL') : null));
     googleButton(google, done);
   }
 
-  loading(share) {
+  loading(share, map = this.map) {
     if (!this.bar) {
-      const { name, detail, art: picture } = MAPS[me.map];
+      const { name, detail, art: picture } = MAPS[map];
       this.bar = make('i');
       this.cover('loading', make('img', { src: art(picture), alt: '' }), make('div', {}, make('h1', {}, name.toUpperCase()), make('p', {}, detail), make('span.bar', {}, this.bar)));
     }
@@ -241,9 +275,9 @@ export class Menu {
   }
 
   results(order, again, home) {
-    const [first, second] = order, mine = order.findIndex(f => f.isPlayer), shared = first.kills === second.kills && order[mine].kills === first.kills;
+    const [first, second] = order, mine = order.findIndex(f => f.isPlayer), shared = first.kills === second?.kills && order[mine].kills === first.kills;
     const row = (cells, you) => make(`div.row${you ? '.mine' : ''}`, {}, ...cells.map(c => make('span', {}, String(c))));
     this.cover('dialog', make('div.dialog', {}, make('h1', {}, shared ? 'SHARED WIN' : mine === 0 ? 'VICTORY' : `${first.name.toUpperCase()} WINS`),
-      make('div.scores', {}, row(['', 'Player', 'Kills', 'Deaths']), ...order.map((f, i) => row([i + 1, f.name, f.kills, f.deaths], f.isPlayer))), make('button.box.gold', { onclick: again }, 'PLAY AGAIN'), make('button.box', { onclick: home }, 'HOME')));
+      make('div.scores', {}, row(['', 'Player', 'Kills', 'Deaths']), ...order.map((f, i) => row([i + 1, f.name, f.kills, f.deaths], f.isPlayer))), again ? make('button.box.gold', { onclick: again }, 'PLAY AGAIN') : make('p', {}, 'Waiting for the host to start the next match.'), make('button.box', { onclick: home }, 'HOME')));
   }
 }

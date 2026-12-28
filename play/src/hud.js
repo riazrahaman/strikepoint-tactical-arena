@@ -16,7 +16,8 @@ export class Hud {
     this.nextList = 0;
   }
 
-  start() {
+  start(rules) {
+    $('goal').textContent = `First to ${rules.kills}`;
     $('feed').replaceChildren();
     $('centre').textContent = $('detail').textContent = '';
     $('board').hidden = true;
