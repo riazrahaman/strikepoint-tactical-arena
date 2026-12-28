@@ -606,7 +606,7 @@ class Soldier:
             grid = self.hug(angles, levels, self.legs[s], center)
             rows = []
             for r, z in enumerate(levels):
-                bulge = 0.004 + 0.012 * math.cos((r / 8 - 0.5) * math.pi)
+                bulge = 0.008 + 0.010 * math.cos((r / 8 - 0.5) * math.pi)
                 squeeze = 1 - 0.30 * abs(r / 8 - 0.5) * 2
                 rows.append([(center[0] + math.sin(a * squeeze) * (grid[r][c] + bulge), center[1] - math.cos(a * squeeze) * (grid[r][c] + bulge), z) for c, a in enumerate(angles)])
             self.sheet(self.about(rows, center), 0.009, "Hard", (self.rigid(1, f"calf_{s}") + self.rigid(1, f"thigh_{s}")) / 2)     # stays on the bent knee
@@ -614,7 +614,7 @@ class Soldier:
                 ring = np.radians(np.arange(0, 360, 20))
                 size = self.hug(ring, [z + 0.012, z - 0.012], self.legs[s], center) + 0.002
                 self.sheet([[(center[0] + math.sin(a) * size[r][c], center[1] - math.cos(a) * size[r][c], h) for c, a in enumerate(ring)] for r, h in enumerate((z + 0.012, z - 0.012))],
-                           0.0035, "Strap", f"calf_{s}" if z < knee[2] else f"thigh_{s}", closed=True)
+                           0.0035, "Strap", "cloth", closed=True)
             hip = SPOT[f"thigh_{s}"]
             z = hip[2] - 0.245
             center = (hip[0] + (knee[0] - hip[0]) * 0.55, hip[1])
@@ -805,8 +805,8 @@ class Soldier:
             self.tube(path, [fat * (1 + 0.12 * math.sin(i * 1.7 + level)) for i in range(25)], "Scarf", "neck_01", 12)
 
     def braid(self):
-        hat_edge = self.crown[2] + 0.02
-        keep = lambda p: (p[:, 2] < hat_edge) & ((p[:, 1] > self.eyes[1] + 0.075) | (p[:, 2] < self.chin[2]))
+        hat_edge = self.crown[2] + (0.02 if self.look["head"] == "helmet" else -0.010)      # a soft hat sits closer to the head
+        keep = lambda p: (p[:, 2] < hat_edge) & ((p[:, 1] > self.eyes[1] + 0.094) | (p[:, 2] < self.chin[2]))
         self.clothes("hair", "braid01", "Hair", keep=keep)
 
     def build(self):

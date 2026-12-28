@@ -117,6 +117,8 @@ def skin(name, look):
     hair = noise(2048, 61, 60, 900, 0.5, (1.0, 0.5))
     # Short hair: above the forehead, down in front of the ears and to the neck behind them
     line = np.interp(y, [0.02, 0.045, 0.07, 0.085, 0.10, 0.12, 0.16], [0.062, 0.055, 0.020, 0.010, 0.012, -0.035, -0.055])
+    if look.get("braid"):                               # combed back over and behind the ears
+        line = np.interp(y, [0.02, 0.042, 0.054, 0.070, 0.082, 0.098, 0.108, 0.16], [0.062, 0.045, 0.012, -0.012, 0.004, -0.012, -0.045, -0.075])
     scalp = region(person, np.clip((z - line) / 0.012, 0, 1) * (head > 0.3) * (np.abs(x) < 0.083))
     amount = np.clip(scalp * (0.62 + 0.45 * hair), 0, 0.93)
     if look.get("beard"):
