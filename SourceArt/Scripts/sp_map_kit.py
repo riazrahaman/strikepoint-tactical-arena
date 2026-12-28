@@ -85,6 +85,35 @@ def flat_uv(mesh, first_card, spots):
                 layer.data[loop].uv = ((co.y * nx - co.x * ny) / flat, co.z)
 
 
+def face_outwards(bm):
+    """Turns closed parts that were modelled inside out."""
+    bm.faces.ensure_lookup_table()
+    seen = set()
+    for first in bm.faces:
+        if first in seen:
+            continue
+        part, stack, closed = [], [first], True
+        seen.add(first)
+        while stack:
+            face = stack.pop()
+            part.append(face)
+            for edge in face.edges:
+                closed = closed and len(edge.link_faces) == 2
+                for other in edge.link_faces:
+                    if other not in seen:
+                        seen.add(other)
+                        stack.append(other)
+        if closed:
+            middle = part[0].verts[0].co
+            volume = 0.0
+            for face in part:
+                a = face.verts[0].co - middle
+                for one, two in zip(face.verts[1:], face.verts[2:]):
+                    volume += a.dot((one.co - middle).cross(two.co - middle))
+            if volume < 0:
+                bmesh.ops.reverse_faces(bm, faces=part)
+
+
 class Map:
     def __init__(self, code, colors):
         self.code, self.colors = code, colors
@@ -143,6 +172,7 @@ class Map:
         bm = bmesh.new()
         bm.from_mesh(mesh)
         bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-5)
+        face_outwards(bm)
         if module.bevel:
             bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-5)
             edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(50)]

@@ -105,7 +105,7 @@ def ground(world):
                 low = [(p[0], p[1], -1.6) for p in top]
                 lot.pieces.append((low + top, [(2, 1, 0), (3, 4, 5)] + [(k, (k + 1) % 3, 3 + (k + 1) % 3, 3 + k) for k in range(3)]))
     lot.look.put(rings[-1], [tuple(range(n))], "Earth")
-    lot.hull([(p[0], p[1]) for p in rings[-1]], -1.6, -0.95)
+    lot.hull([(math.cos(TAU * i / 10), math.sin(TAU * i / 10)) for i in range(10)], -1.6, -0.95)
     for _ in range(60):
         a, r = rng.uniform(0, TAU), rng.gauss(4.8, 1.0)
         size = rng.uniform(0.15, 0.8)
