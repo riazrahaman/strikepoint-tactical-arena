@@ -1,7 +1,9 @@
-"""Strikepoint, Map 03: builds the Cargo Ship greybox in Blender.
+"""Strikepoint, Map 03: builds the Cargo Ship in Blender.
 
-Run in an empty, saved .blend from the Scripting tab, then run sp_export.py.
-Running it again replaces everything it made before.
+Run in an empty, saved .blend, then run sp_export.py:
+  python SourceArt/Scripts/sp_blender.py SourceArt/M03/M03.blend sp_m03_cargo_ship.py sp_export.py
+Running it again replaces everything it made before. This file decides the layout and
+what players bump into. sp_m03_model.py has the shapes that they see.
 
 It makes:
   - one collection per module (SM_M03_...), each with its UCX_ collision
@@ -13,9 +15,14 @@ Metres. Bow is +X, deck surface is Z = 0, sea level is Z = -10.
 import json
 import math
 import os
+import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sp_m03_model as model  # noqa: E402
 
 # ---------------------------------------------------------------- settings
 HALF_WIDTH = 13.0
@@ -43,12 +50,14 @@ SPAWNS = [
     (-52.0, 10.5, 0), (-52.0, -10.5, 0),
 ]
 
+# Only for looking at the ship in Blender. Unreal's materials are made by sp_import_art.py.
 COLORS = {
-    "Deck": (0.23, 0.25, 0.24), "Hull": (0.04, 0.09, 0.19), "HullRed": (0.30, 0.05, 0.04),
-    "White": (0.75, 0.75, 0.72), "Yellow": (0.70, 0.42, 0.05), "Grey": (0.35, 0.36, 0.37),
-    "PadGreen": (0.10, 0.28, 0.16), "Crate": (0.33, 0.22, 0.11), "Funnel": (0.03, 0.10, 0.25),
-    "BoxA": (0.45, 0.07, 0.05), "BoxB": (0.05, 0.16, 0.38),
-    "BoxC": (0.07, 0.30, 0.26), "BoxD": (0.62, 0.30, 0.06),
+    "Deck": (0.10, 0.11, 0.105), "Hull": (0.014, 0.036, 0.075), "Red": (0.21, 0.03, 0.022), "White": (0.66, 0.665, 0.64),
+    "Yellow": (0.60, 0.295, 0.022), "Grey": (0.20, 0.215, 0.22), "Green": (0.032, 0.125, 0.07), "Funnel": (0.016, 0.055, 0.14),
+    "Orange": (0.72, 0.115, 0.012), "Mark": (0.70, 0.70, 0.67), "Line": (0.62, 0.34, 0.03), "Wood": (0.28, 0.18, 0.10),
+    "Steel": (0.21, 0.21, 0.205), "Black": (0.016, 0.017, 0.018), "Rope": (0.30, 0.24, 0.15), "Cable": (0.05, 0.05, 0.05),
+    "Glass": (0.012, 0.022, 0.028), "Sea": (0.004, 0.028, 0.04), "Sky": (0.4, 0.5, 0.6),
+    "BoxA": (0.29, 0.04, 0.026), "BoxB": (0.022, 0.085, 0.20), "BoxC": (0.04, 0.175, 0.165), "BoxD": (0.43, 0.135, 0.022),
 }
 LAYOUT = "M03_Layout"
 PREFIX = "SM_M03_"
@@ -69,13 +78,13 @@ def material(name):
 
 
 class Module:
-    """A mesh made only of convex pieces, so every piece is also a valid UCX_ hull."""
+    """The simple convex pieces that players and bullets hit. Each one becomes a UCX_ hull."""
 
     def __init__(self, name):
         self.name = PREFIX + name
-        self.pieces = []                # (vertices, faces, material name)
+        self.pieces = []                # (vertices, faces)
 
-    def prism(self, outline, low, high, mat, axis="Z"):
+    def prism(self, outline, low, high, axis="Z"):
         """Extrudes a convex outline. axis Z: points are (x, y). axis Y: points are (x, z)."""
         area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, outline[1:] + outline[:1]))
         points = outline if area > 0 else outline[::-1]
@@ -86,34 +95,19 @@ class Module:
             verts = [(x, high, z) for x, z in points] + [(x, low, z) for x, z in points]
         faces = [tuple(range(n))[::-1], tuple(range(n, 2 * n))]
         faces += [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
-        self.pieces.append((verts, faces, mat))
+        self.pieces.append((verts, faces))
 
-    def box(self, x, y, z, mat):
+    def box(self, x, y, z):
         """Each argument is a (min, max) pair."""
-        self.prism([(x[0], y[0]), (x[1], y[0]), (x[1], y[1]), (x[0], y[1])], z[0], z[1], mat)
+        self.prism([(x[0], y[0]), (x[1], y[0]), (x[1], y[1]), (x[0], y[1])], z[0], z[1])
 
-    def build(self):
+    def build(self, look, bevel):
         collection = bpy.data.collections.new(self.name)
         bpy.context.scene.collection.children.link(collection)
-
-        verts, faces, slots, names = [], [], [], []
-        for piece_verts, piece_faces, mat in self.pieces:
-            if mat not in names:
-                names.append(mat)
-            offset = len(verts)
-            verts += piece_verts
-            faces += [tuple(i + offset for i in face) for face in piece_faces]
-            slots += [names.index(mat)] * len(piece_faces)
-
-        mesh = bpy.data.meshes.new(self.name)
-        mesh.from_pydata(verts, [], faces)
-        for name in names:
-            mesh.materials.append(material(name))
-        mesh.polygons.foreach_set("material_index", slots)
-        box_uv(mesh)
+        mesh = visible_mesh(self.name, look, bevel)
         collection.objects.link(bpy.data.objects.new(self.name, mesh))
 
-        for index, (piece_verts, piece_faces, _) in enumerate(self.pieces):
+        for index, (piece_verts, piece_faces) in enumerate(self.pieces):
             hull_name = f"UCX_{self.name}_{index:02d}"
             hull = bpy.data.meshes.new(hull_name)
             hull.from_pydata(piece_verts, [], piece_faces)
@@ -122,6 +116,26 @@ class Module:
             obj.hide_render = True
             collection.objects.link(obj)
         return mesh
+
+
+def visible_mesh(name, look, bevel):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(look.verts, [], look.faces)
+    for mat in look.names:
+        mesh.materials.append(material(mat))
+    mesh.polygons.foreach_set("material_index", look.mats)
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges[:], dist=1e-5)
+    if bevel:
+        edges = [e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > math.radians(50)]
+        bmesh.ops.bevel(bm, geom=edges, offset=bevel, segments=1, affect="EDGES", profile=0.5, clamp_overlap=True)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
+    mesh.set_sharp_from_angle(angle=math.radians(50 if bevel else 35))
+    box_uv(mesh)
+    return mesh
 
 
 def box_uv(mesh):
@@ -143,47 +157,57 @@ def octagon(radius):
 
 
 # ---------------------------------------------------------------- modules
-BOW = [(33, -13), (40, -13), (55, -4), (55, 4), (40, 13), (33, 13)]
-
-
 def stairs(module, run, rise, width=1.3, landing=1.4):
-    """A walkable ramp along +X, with a landing at the top. Final art replaces it with steps."""
-    module.prism([(0, 0), (run, 0), (run, rise)], -width / 2, width / 2, "Yellow", axis="Y")
-    module.box((run, run + landing), (-width / 2, width / 2), (0, rise), "Yellow")
+    """A smooth ramp along +X under the steps, with a landing at the top."""
+    module.prism([(0, 0), (run, 0), (run, rise)], -width / 2, width / 2, axis="Y")
+    module.box((run, run + landing), (-width / 2, width / 2), (0, rise))
+
+
+def bow_outline(count):
+    """The pointed end of the deck, port side, from the straight part to the tip."""
+    return model.outline(0, count)[24:]
 
 
 def build_modules():
     length, width, height = CONTAINER
     meshes = {}
+    looks = model.modules()
 
     def add(module):
-        meshes[module.name] = module.build()
+        meshes[module.name] = module.build(*looks[module.name.removeprefix(PREFIX)])
 
-    m = Module("DeckSection")
-    m.box((-11, 11), (-13, 13), (-0.6, 0), "Deck")
+    m = Module("Hull")
+    start = bow_outline(12)[0][0]
+    side = bow_outline(12)
+    bow = side + [(x, -y) for x, y in side[::-1][1:]]
+    m.box((-55, start), (-HALF_WIDTH, HALF_WIDTH), (-0.6, 0))
+    m.prism(bow, -0.6, 0)
+    m.box((-55, start), (-HALF_WIDTH, HALF_WIDTH), (-13, -0.6))
+    m.prism(bow, -13, -0.6)
+    edge = [p for p in bow_outline(24) if p[0] > 45]
+    for (x0, y0), (x1, y1) in zip(edge, edge[1:]):      # bulwark
+        for s in (1, -1):
+            size = math.hypot(x1 - x0, y1 - y0)
+            nx, ny = (y0 - y1) / size * 0.2, (x1 - x0) / size * 0.2
+            m.prism([(x0, s * y0), (x1, s * y1), (x1 - nx, s * (y1 - ny)), (x0 - nx, s * (y0 - ny))], 0, 1.35)
     add(m)
 
-    m = Module("DeckBow")
-    m.prism(BOW, -0.6, 0, "Deck")
+    m = Module("DeckDetails")
+    for s in (-1, 1):
+        for x in (-51, -47, -31.5, 38.6, 47.6):
+            y = s * (11.3 if x < 40 else 8.0)
+            m.box((x - 0.67, x + 0.67), (y - 0.25, y + 0.25), (0, 0.79))
+        for x in (-13.5, 5.0, 14.2, 32.7):
+            m.box((x - 0.34, x + 0.34), (s * 2.3 - 0.34, s * 2.3 + 0.34), (0, 1.1))
     add(m)
 
-    m = Module("HullSection")
-    m.box((-11, 11), (-13, 13), (-9, -0.6), "Hull")
-    m.box((-11, 11), (-13, 13), (-13, -9), "HullRed")
-    add(m)
-
-    m = Module("HullBow")
-    m.prism(BOW, -9, -0.6, "Hull")
-    m.prism(BOW, -13, -9, "HullRed")
-    add(m)
-
-    for letter in "ABCD":
+    for letter in "ABCDEFGH":
         m = Module(f"Container20_{letter}")
-        m.box((-length / 2, length / 2), (-width / 2, width / 2), (0, height), f"Box{letter}")
+        m.box((-length / 2, length / 2), (-width / 2, width / 2), (0, height))
         add(m)
 
     m = Module("Crate")
-    m.box((-0.5, 0.5), (-0.5, 0.5), (0, 0.85), "Crate")
+    m.box((-0.5, 0.5), (-0.5, 0.5), (0, 0.85))
     add(m)
 
     m = Module("StairsLow")
@@ -196,61 +220,67 @@ def build_modules():
 
     m = Module("Rail4m")
     for x in (-1.96, 0, 1.96):
-        m.box((x - 0.04, x + 0.04), (-0.04, 0.04), (0, 1.1), "Yellow")
-    m.box((-2, 2), (-0.04, 0.04), (1.02, 1.1), "Yellow")
-    m.box((-2, 2), (-0.03, 0.03), (0.52, 0.58), "Yellow")
+        m.box((x - 0.04, x + 0.04), (-0.04, 0.04), (0, 1.1))
+    m.box((-2, 2), (-0.04, 0.04), (1.02, 1.1))
+    m.box((-2, 2), (-0.03, 0.03), (0.52, 0.58))
     add(m)
 
     m = Module("DeckCrane")
-    m.prism(octagon(1.2), 0, 14, "Yellow")
-    m.box((-1.6, 2.0), (-1.5, 1.5), (14, 17), "Yellow")
-    m.box((2.0, 17.0), (-0.5, 0.5), (14.6, 15.6), "Yellow")
-    m.box((16.2, 16.6), (-0.1, 0.1), (11, 14.6), "Grey")
+    m.prism(octagon(1.2), 0, 14)
+    m.box((-1.6, 2.0), (-1.5, 1.5), (14, 17))
+    m.box((2.0, 17.0), (-0.5, 0.5), (14.6, 15.6))
+    m.box((16.2, 16.6), (-0.1, 0.1), (11, 14.6))
     add(m)
 
     top = height * 2                    # balcony and helipad share this level
     m = Module("BridgeBase")            # hollow ground floor, balcony on its roof
     for x in ((-6, -5.7), (5.7, 6)):    # end walls, two doors each
         for y in ((-9, -4.8), (-3.2, 3.2), (4.8, 9)):
-            m.box(x, y, (0, top - 0.3), "White")
+            m.box(x, y, (0, top - 0.3))
         for y in ((-4.8, -3.2), (3.2, 4.8)):
-            m.box(x, y, (2.4, top - 0.3), "White")
+            m.box(x, y, (2.4, top - 0.3))
     for y in ((-9, -8.7), (8.7, 9)):    # side walls, one door each
-        m.box((-5.7, -0.8), y, (0, top - 0.3), "White")
-        m.box((0.8, 5.7), y, (0, top - 0.3), "White")
-        m.box((-0.8, 0.8), y, (2.4, top - 0.3), "White")
-    m.box((-0.15, 0.15), (-5.5, 5.5), (0, top - 0.3), "Grey")
-    m.box((-6, 6), (-9, 9), (top - 0.3, top), "Deck")
+        m.box((-5.7, -0.8), y, (0, top - 0.3))
+        m.box((0.8, 5.7), y, (0, top - 0.3))
+        m.box((-0.8, 0.8), y, (2.4, top - 0.3))
+    m.box((-0.15, 0.15), (-5.5, 5.5), (0, top - 0.3))
+    m.box((-6, 6), (-9, 9), (top - 0.3, top))
     add(m)
 
     m = Module("BridgeTower")
-    m.box((-3.5, 3.5), (-6, 6), (0, 9), "White")
-    m.box((-1.5, 3.8), (-11, 11), (9, 12), "White")
-    m.box((-3.5, -1.5), (-1.8, 1.8), (9, 14.5), "Funnel")
+    m.box((-3.5, 3.5), (-6, 6), (0, 9))
+    m.box((-1.5, 3.9), (-7, 7), (9, 11.6))
+    m.box((-1.5, 3.8), (-11, 11), (9, 10.35))
+    m.box((-3.5, -1.5), (-1.8, 1.8), (9, 14.5))
     add(m)
 
     m = Module("Helipad")
-    m.prism(octagon(7), top - 0.3, top, "PadGreen")
-    m.box((7, 9), (-1.5, 1.5), (top - 0.3, top), "Deck")    # catwalk to the bridge balcony
+    m.prism(octagon(7), top - 0.3, top)
+    m.box((7, 9), (-1.5, 1.5), (top - 0.3, top))    # catwalk to the bridge balcony
     for x in (-4, 4):
         for y in (-4, 4):
-            m.box((x - 0.3, x + 0.3), (y - 0.3, y + 0.3), (0, top - 0.3), "Grey")
+            m.box((x - 0.3, x + 0.3), (y - 0.3, y + 0.3), (0, top - 0.3))
     add(m)
 
     m = Module("Breakwater")            # openings at both ends and in the middle
     for y in ((-9.5, -1.5), (1.5, 9.5)):
-        m.box((-0.15, 0.15), y, (0, 2.6), "Grey")
+        m.box((-0.15, 0.15), y, (0, 2.6))
     add(m)
 
     m = Module("Winch")
-    m.box((-1.0, 1.0), (-1.4, 1.4), (0, 0.3), "Grey")
-    m.box((-0.6, 0.6), (-1.1, 1.1), (0.3, 1.4), "Grey")
+    m.box((-1.0, 1.0), (-1.4, 1.4), (0, 0.3))
+    m.box((-0.6, 0.6), (-1.1, 1.1), (0.3, 1.4))
     add(m)
 
     m = Module("Foremast")
-    m.prism(octagon(0.35), 0, 12, "White")
-    m.box((-0.15, 0.15), (-1.6, 1.6), (9, 9.2), "White")
+    m.prism(octagon(0.35), 0, 12)
+    m.box((-0.15, 0.15), (-1.6, 1.6), (9, 9.2))
     add(m)
+
+    for name in ("Sea", "Sky"):         # touched by nothing, but an asset without a hull gets one from Unreal
+        m = Module(name)
+        m.box((-1, 1), (-1, 1), (-61, -60))
+        add(m)
     return meshes
 
 
@@ -259,14 +289,11 @@ def placements():
     """Yields (module, x, y, z, yaw in degrees)."""
     length, width, height = CONTAINER
 
-    for x in (-44, -22, 0, 22):
-        yield "DeckSection", x, 0, 0, 0
-        yield "HullSection", x, 0, 0, 0
-    yield "DeckBow", 0, 0, 0, 0
-    yield "HullBow", 0, 0, 0, 0
+    yield "Hull", 0, 0, 0, 0
+    yield "DeckDetails", 0, 0, 0, 0
 
     # Container blocks
-    color = 0
+    color = count_so_far = 0
     pitch = length + BLOCK_GAP
     for side, stacks in ((1, PORT_STACKS), (-1, PORT_STACKS[::-1])):
         for index, (inner, outer) in enumerate(stacks):
@@ -274,7 +301,9 @@ def placements():
             for column_y, count in ((INNER_Y, inner), (OUTER_Y, outer)):
                 for level in range(count):
                     color = (color * 5 + index + level + 1) % 4
-                    yield f"Container20_{'ABCD'[color]}", x, side * column_y, level * height, 0
+                    count_so_far += 1
+                    letter = "ABCDEFGH"[color + 4 * (count_so_far // 2 % 2)]
+                    yield f"Container20_{letter}", x, side * column_y, level * height, 180 * (count_so_far % 3 == 0)
             if (inner, outer) == (2, 1):
                 # Deck to first level in the side lane, then first to second level on the roof.
                 yield "StairsLow", x - 3.0, side * (OUTER_Y + width / 2 + 0.65), 0, 0
@@ -294,7 +323,7 @@ def placements():
     for side in (1, -1):
         yield "Container20_B", -49.5, side * 5.0, 0, 0
         yield "Container20_D", -49.5, side * 5.0, height, 0
-        yield "Container20_A", -49.5, side * 7.44, 0, 0
+        yield "Container20_E", -49.5, side * 7.44, 0, 0
 
     # Forecastle
     yield "Breakwater", 41, 0, 0, 0
@@ -312,15 +341,10 @@ def placements():
     # Rails
     edge = HALF_WIDTH - 0.1
     for side, gaps in ((1, PORT_RAIL_GAPS), (-1, STARBOARD_RAIL_GAPS)):
-        for index in range(23):
+        for index in range(23):         # up to x = 37, then a gap, then the bow
             if index not in gaps:
                 yield "Rail4m", -53 + index * 4, side * edge, 0, 0
-        slope = math.atan2(-9, 15)
-        for index in (0, 1, 3):         # segment 2 is a gap
-            along = 2.2 + index * 4.2
-            yield ("Rail4m", 40 + along * math.cos(slope),
-                   side * (edge + along * math.sin(slope)), 0, side * math.degrees(slope))
-        yield "Rail4m", 54.9, side * 2, 0, 90
+        yield "Rail4m", 43, side * 12.5, 0, side * -7
         for y in (2, 6, 10.9):
             yield "Rail4m", -54.9, side * y, 0, 90
 
@@ -374,7 +398,7 @@ def main():
         "spawns": [to_unreal(x, y, 1.0, yaw) for x, y, yaw in SPAWNS],
         "sea_level": SEA_LEVEL * 100,
         "water_trigger": {"center": [0, 0, SEA_LEVEL * 100 - 500], "size": [60000, 60000, 1000]},
-        "nav_bounds": {"center": [0, 0, 400], "size": [11400, 3000, 1400]},
+        "nav_bounds": {"center": [250, 0, 400], "size": [11900, 3000, 1400]},
     }
     folder = os.path.join(os.path.dirname(bpy.data.filepath), "Export")
     os.makedirs(folder, exist_ok=True)

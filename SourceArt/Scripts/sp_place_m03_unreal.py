@@ -1,4 +1,4 @@
-"""Strikepoint: places the Cargo Ship greybox in the open Unreal level.
+"""Strikepoint: places the Cargo Ship level in the open Unreal level.
 
 Run in the Unreal Editor (Python Editor Script Plugin on), after you have
   1. imported the SM_M03_*.fbx files into MESH_FOLDER
@@ -50,12 +50,13 @@ def main():
             unreal.PlayerStart, unreal.Vector(*item["location"]), unreal.Rotator(yaw=item["yaw"]))
         finish(actor, f"Spawn_{index + 1:02d}", "Spawns")
 
-    # Placeholder sea. The engine plane is 1 m wide, so scale = metres.
-    sea = actors.spawn_actor_from_object(
-        unreal.load_asset("/Engine/BasicShapes/Plane"), unreal.Vector(0, 0, layout["sea_level"]))
-    sea.set_actor_scale3d(unreal.Vector(600, 600, 1))
-    sea.static_mesh_component.set_collision_profile_name("NoCollision")
-    finish(sea, "Sea_Placeholder", "Sea")
+    for name, height in (("Sea", layout["sea_level"]), ("Sky", 0)):
+        actor = actors.spawn_actor_from_object(unreal.load_asset(f"{MESH_FOLDER}/SM_M03_{name}"), unreal.Vector(0, 0, height))
+        part = actor.static_mesh_component
+        part.set_collision_profile_name("NoCollision")
+        part.set_editor_property("cast_shadow", False)
+        part.set_editor_property("can_ever_affect_navigation", False)
+        finish(actor, f"{name}_Mesh", "Sea")
 
     water = layout["water_trigger"]
     hazard = actors.spawn_actor_from_class(unreal.SPWaterHazard, unreal.Vector(*water["center"]))

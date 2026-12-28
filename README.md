@@ -1,6 +1,6 @@
 # Strikepoint: Tactical Arena
 
-First-person arena shooter for Windows, made with Unreal Engine 5.9. Free-for-all against bots on a cargo ship at sea. Falling overboard means a respawn.
+Third-person arena shooter for Windows, made with Unreal Engine 5.9. Free-for-all against bots on a cargo ship at sea. Falling overboard means a respawn.
 
 **Status:** in development. There is no download yet. It will appear under Releases.
 

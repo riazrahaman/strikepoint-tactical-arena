@@ -4,10 +4,15 @@ Run after sp_build_project.py, in the same way. Safe to run again.
 """
 import glob
 import os
+import sys
 
 import unreal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import sp_ship_materials  # noqa: E402
+
 ART = os.path.join(HERE, "..")
 ROOT = "/Game/Strikepoint"
 MASTERS = f"{ROOT}/Materials/Masters"
@@ -23,19 +28,6 @@ MATERIALS = {
     "MI_GunReticle": ((1.0, 0.012, 0.006), 1.0, 0.0, 1.6),
     "MI_GunShell": ((0.45, 0.02, 0.015), 0.5, 0.0, 0),
     "MI_GunBrass": ((0.60, 0.38, 0.12), 0.3, 1.0, 0),
-    "M_M03_BoxA": ((0.33, 0.055, 0.04), 0.6, 0.0, 0),
-    "M_M03_BoxB": ((0.04, 0.115, 0.27), 0.6, 0.0, 0),
-    "M_M03_BoxC": ((0.055, 0.21, 0.185), 0.6, 0.0, 0),
-    "M_M03_BoxD": ((0.45, 0.20, 0.045), 0.6, 0.0, 0),
-    "M_M03_Crate": ((0.33, 0.22, 0.11), 0.8, 0.0, 0),
-    "M_M03_Deck": ((0.16, 0.175, 0.17), 0.7, 0.0, 0),
-    "M_M03_Funnel": ((0.03, 0.10, 0.25), 0.5, 0.0, 0),
-    "M_M03_Grey": ((0.35, 0.36, 0.37), 0.55, 0.0, 0),
-    "M_M03_Hull": ((0.03, 0.07, 0.15), 0.5, 0.0, 0),
-    "M_M03_HullRed": ((0.25, 0.04, 0.03), 0.6, 0.0, 0),
-    "M_M03_PadGreen": ((0.08, 0.22, 0.13), 0.7, 0.0, 0),
-    "M_M03_White": ((0.68, 0.68, 0.65), 0.5, 0.0, 0),
-    "M_M03_Yellow": ((0.62, 0.36, 0.04), 0.5, 0.0, 0),
 }
 
 
@@ -164,6 +156,8 @@ def make_map(name, title, short, order, picture):
 def main():
     palette = {name: make_material(name, *values) for name, values in MATERIALS.items()}
     palette["MI_GunGlass"] = make_glass()
+
+    palette |= sp_ship_materials.make_all(import_file)
 
     for path in assets.list_assets(f"{ROOT}/Maps/M03_CargoShip/Meshes", recursive=False):
         mesh = unreal.load_asset(path)

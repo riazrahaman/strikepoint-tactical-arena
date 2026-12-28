@@ -33,6 +33,8 @@ def import_meshes():
         options.set_editor_property("import_materials", False)
         options.set_editor_property("import_textures", False)
         options.static_mesh_import_data.set_editor_property("combine_meshes", True)
+        options.static_mesh_import_data.set_editor_property(
+            "normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)     # smooth pipes, sharp edges
         # The UCX_ boxes in the FBX are the collision. Off would skip those too, and
         # Unreal generates its own only for a file without any.
         options.static_mesh_import_data.set_editor_property("auto_generate_collision", True)
@@ -51,6 +53,14 @@ def import_meshes():
         mesh = unreal.load_asset(f"{place.MESH_FOLDER}/{name}")
         if mesh is None or collision.get_convex_collision_count(mesh) + collision.get_simple_collision_count(mesh) <= 0:
             raise RuntimeError(f"{name} was not imported with its collision")
+        if any(part in name for part in ("Container", "Crate", "Winch", "Rail", "Crane", "Bridge", "Stairs")):
+            levels = unreal.StaticMeshReductionOptions()
+            levels.set_editor_property("auto_compute_lod_screen_size", False)
+            levels.set_editor_property("reduction_settings", [
+                unreal.StaticMeshReductionSettings(percent_triangles=share, screen_size=size)
+                for share, size in ((1.0, 1.0), (0.4, 0.22), (0.12, 0.07))])
+            collision.set_lods(mesh, levels)
+            assets.save_loaded_asset(mesh)
     unreal.log(f"Strikepoint: imported {len(tasks)} ship pieces.")
 
 
@@ -89,7 +99,7 @@ def open_level():
 
 
 def light_level():
-    """Overcast late afternoon at sea. Cheap enough for an integrated GPU."""
+    """Late afternoon at sea with broken cloud. Cheap enough for an integrated GPU."""
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
     def spawn(actor_class, label, rotation=None):
@@ -99,22 +109,32 @@ def light_level():
         actor.set_editor_property("tags", [place.TAG])       # so the next run replaces it
         return actor
 
-    sun = spawn(unreal.DirectionalLight, "Sun", unreal.Rotator(pitch=-32, yaw=48)).light_component
+    sun = spawn(unreal.DirectionalLight, "Sun", unreal.Rotator(pitch=-27, yaw=62)).light_component
     sun.set_mobility(unreal.ComponentMobility.MOVABLE)
-    sun.set_editor_property("intensity", 6.0)
+    sun.set_editor_property("intensity", 8.0)
+    sun.set_editor_property("light_source_angle", 0.8)
     sun.set_editor_property("atmosphere_sun_light", True)
     spawn(unreal.SkyAtmosphere, "Sky")
-    spawn(unreal.ExponentialHeightFog, "SeaHaze")
+    haze = spawn(unreal.ExponentialHeightFog, "SeaHaze").component
+    haze.set_editor_property("fog_density", 0.008)
+    haze.set_editor_property("fog_height_falloff", 0.05)
+    haze.set_editor_property("fog_cutoff_distance", 900000.0)    # the sky ball has its own haze
     sky = spawn(unreal.SkyLight, "SkyLight").light_component
     sky.set_mobility(unreal.ComponentMobility.MOVABLE)
     sky.set_editor_property("real_time_capture", True)
 
-
-def paint_level(sea_material):
-    actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-    for actor in actors.get_all_level_actors():
-        if actor.get_actor_label() == "Sea_Placeholder":
-            actor.static_mesh_component.set_material(0, sea_material)
+    lens = spawn(unreal.PostProcessVolume, "Lens")
+    lens.set_editor_property("unbound", True)
+    look = lens.get_editor_property("settings")
+    for name, value in {
+        "auto_exposure_min_brightness": 0.6, "auto_exposure_max_brightness": 1.6, "auto_exposure_bias": 0.2,
+        "bloom_intensity": 0.35, "vignette_intensity": 0.3, "film_slope": 0.92, "film_toe": 0.58,
+        "ambient_occlusion_intensity": 0.7, "ambient_occlusion_radius": 120.0,
+        "color_saturation": unreal.Vector4(0.94, 0.94, 0.94, 1.0),
+    }.items():
+        look.set_editor_property(f"override_{name}", True)
+        look.set_editor_property(name, value)
+    lens.set_editor_property("settings", look)
 
 
 def build_navigation():
@@ -133,7 +153,6 @@ def main():
     exec(compile(open(os.path.join(HERE, "sp_setup_project.py"), encoding="utf-8").read(),
                  "sp_setup_project.py", "exec"), {"__name__": "sp_setup_project"})
     import_meshes()
-    sea = make_material("M_Sea", (0.004, 0.028, 0.04), 0.12)
     make_material("M_Tracer", (1.0, 0.62, 0.25), 1.0, glow=12.0)
 
     # For this run only: otherwise a freshly opened level refuses to build navigation for a while.
@@ -142,7 +161,6 @@ def main():
     levels = open_level()
     place.main()                    # also clears what an earlier run placed, lights included
     light_level()
-    paint_level(sea)
     build_navigation()
     levels.save_current_level()
 
