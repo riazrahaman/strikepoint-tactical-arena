@@ -12,6 +12,7 @@ class USPAccountSubsystem;
 class USPCatalogSubsystem;
 class USPDefinition;
 class USPMapData;
+struct FSPOperatorSkin;
 
 class SSPHomeScreen : public SCompoundWidget
 {
@@ -37,6 +38,11 @@ private:
 	void AddSections(SConstraintCanvas& Canvas);
 	void AddMatchCard(SConstraintCanvas& Canvas);
 	void AddSquad(SConstraintCanvas& Canvas);
+
+	/** Arrows for the operator and a button for each skin, at the feet of the figure. Shown on every page. */
+	void AddWardrobe(SConstraintCanvas& Canvas);
+	const FSPOperatorSkin* GetSkin(int32 Index) const;
+	const FSlateBrush* GetHeroBrush() const;
 	void AddFooter(SConstraintCanvas& Canvas);
 
 	void AddTab(SConstraintCanvas& Canvas, float X, float Width, const FText& Name, EPage Target);

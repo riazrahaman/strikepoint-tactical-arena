@@ -19,3 +19,5 @@ __pycache__/
 /Content/**/*.umap
 # Local secrets
 /Config/Local/
+# Made from Operators.blend by sp_export.py
+/SourceArt/Operators/Export/

@@ -62,9 +62,16 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category = "Strikepoint|Selection")
 	TObjectPtr<USPMatchRules> SelectedRules;
 
-	/** Also equips that operator's default weapons. */
+	/** Operators differ in looks only, so the weapons stay as they are. */
 	UFUNCTION(BlueprintCallable, Category = "Strikepoint|Selection")
 	void SelectOperator(USPOperatorData* Operator);
+
+	/** Steps through the operators, round and round. */
+	void StepOperator(int32 By);
+
+	/** Which skin the selected operator wears. Each operator remembers its own. */
+	int32 GetSelectedSkin() const;
+	void SelectSkin(int32 Index);
 
 	/** Goes into the weapon's own slot. */
 	UFUNCTION(BlueprintCallable, Category = "Strikepoint|Selection")
@@ -83,5 +90,10 @@ public:
 private:
 	void LoadDefinitions();
 	void HandleDefinitionsLoaded();
+	void LoadChoices();
+	void SaveChoices() const;
 	USPWeaponData* FindWeapon(const FPrimaryAssetId& Id) const;
+
+	/** By operator asset name. */
+	TMap<FName, int32> Skins;
 };

@@ -78,11 +78,13 @@ void ASPGameMode::GiveLoadout(AController* Player, bool bRandom)
 	}
 
 	State->Operator = Catalog->SelectedOperator;
+	State->Skin = static_cast<uint8>(Catalog->GetSelectedSkin());
 	State->Primary = Catalog->SelectedPrimary;
 	State->Secondary = Catalog->SelectedSecondary;
 	if (bRandom && !Catalog->Operators.IsEmpty())
 	{
 		State->Operator = Catalog->Operators[FMath::RandHelper(Catalog->Operators.Num())];
+		State->Skin = static_cast<uint8>(FMath::RandHelper(State->Operator->Skins.Num()));
 	}
 	if (bRandom)
 	{

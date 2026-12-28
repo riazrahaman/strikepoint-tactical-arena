@@ -1,4 +1,4 @@
-"""Strikepoint: imports weapons, sounds, materials and menu pictures, and links them to the data assets.
+"""Strikepoint: imports weapons, operators, sounds, materials and menu pictures, and links them to the data assets.
 
 Run after sp_build_project.py, in the same way. Safe to run again.
 """
@@ -12,7 +12,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import sp_gun_materials  # noqa: E402
+import sp_operator_materials  # noqa: E402
 import sp_ship_materials  # noqa: E402
+from sp_operator_list import OPERATORS, ROLES, SKINS, SWATCHES  # noqa: E402
 
 ART = os.path.join(HERE, "..")
 ROOT = "/Game/Strikepoint"
@@ -115,7 +117,8 @@ def paint_static(mesh, palette):
     assets.save_loaded_asset(mesh)
 
 
-def import_weapon(name, folder, palette):
+def import_skeletal(name, art_folder, folder, skeleton=None):
+    """The mesh with its three lower levels of detail."""
     options = unreal.FbxImportUI()
     options.set_editor_property("import_mesh", True)
     options.set_editor_property("import_as_skeletal", True)
@@ -125,14 +128,54 @@ def import_weapon(name, folder, palette):
     options.set_editor_property("import_animations", False)
     options.set_editor_property("create_physics_asset", False)
     options.skeletal_mesh_import_data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
-    mesh = import_file(os.path.join(ART, "Weapons", "Export", f"{name}.fbx"), folder, options)
+    if skeleton:
+        options.set_editor_property("skeleton", skeleton)
+    mesh = import_file(os.path.join(ART, art_folder, "Export", f"{name}.fbx"), folder, options)
     lods = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
     for level in (1, 2, 3):
-        path = os.path.abspath(os.path.join(ART, "Weapons", "Export", f"{name}_LOD{level}.fbx"))
+        path = os.path.abspath(os.path.join(ART, art_folder, "Export", f"{name}_LOD{level}.fbx"))
         if lods.import_lod(mesh, level, path) < 0:
             unreal.log_warning(f"Strikepoint: {name} did not get LOD{level}")
+    return mesh
+
+
+def import_weapon(name, folder, palette):
+    mesh = import_skeletal(name, "Weapons", folder)
     paint_skeletal(mesh, palette)
     return mesh
+
+
+def swatch(name):
+    return unreal.LinearColor(*[(c / 255) ** 2.2 for c in SWATCHES[name]], 1.0)
+
+
+def import_operators(pictures):
+    """Bodies on the mannequin's skeleton, so its animations and its physics body fit."""
+    manny = unreal.load_asset("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple")
+    skeleton = manny.get_editor_property("skeleton")
+    wardrobe = sp_operator_materials.Wardrobe(import_file)
+    for order, name in enumerate(OPERATORS, start=1):
+        mesh = import_skeletal(f"SK_{name}", "Operators", f"{ROOT}/Characters/{name}", skeleton)
+        slots = [str(slot.get_editor_property("material_slot_name")) for slot in mesh.get_editor_property("materials")]
+        paint_skeletal(mesh, {slot: wardrobe.get(name, 0, slot.removeprefix("MI_Op_")) for slot in slots})
+        mesh.set_editor_property("physics_asset", manny.get_editor_property("physics_asset"))
+        assets.save_loaded_asset(mesh)
+
+        skins = []
+        for index, (title, shirt, _, gear, _) in enumerate(SKINS[name]):
+            skin = unreal.SPOperatorSkin()
+            skin.set_editor_property("name", title)
+            skin.set_editor_property("cloth_color", swatch(shirt))
+            skin.set_editor_property("gear_color", swatch(gear))
+            skin.set_editor_property("picture", pictures[f"T_Hero_{name}_{index}"])
+            skin.set_editor_property("materials", {slot: wardrobe.get(name, index, slot.removeprefix("MI_Op_")) for slot in slots
+                                                   if slot.removeprefix("MI_Op_") in sp_operator_materials.WORN})
+            skins.append(skin)
+        title, role, primary, secondary = ROLES[name]
+        make_data(f"DA_{name}", "Data/Operators", unreal.SPOperatorData)
+        weapon = unreal.PrimaryAssetType("SPWeapon")
+        link(f"{ROOT}/Data/Operators/DA_{name}", display_name=title, role_name=role, sort_order=order, body_mesh=mesh, skins=skins,
+             default_primary=unreal.PrimaryAssetId(weapon, f"DA_{primary}"), default_secondary=unreal.PrimaryAssetId(weapon, f"DA_{secondary}"))
 
 
 def link(path, **values):
@@ -142,14 +185,17 @@ def link(path, **values):
     assets.save_loaded_asset(asset)
 
 
+def make_data(name, folder, kind):
+    if not assets.does_asset_exist(f"{ROOT}/{folder}/{name}"):
+        factory = unreal.DataAssetFactory()
+        factory.set_editor_property("data_asset_class", kind)
+        tools.create_asset(name, f"{ROOT}/{folder}", kind, factory)
+
+
 def make_map(name, title, short, order, picture):
     """A map that the menu lists as still being built."""
-    path = f"{ROOT}/Data/Maps/{name}"
-    if not assets.does_asset_exist(path):
-        factory = unreal.DataAssetFactory()
-        factory.set_editor_property("data_asset_class", unreal.SPMapData)
-        tools.create_asset(name, f"{ROOT}/Data/Maps", unreal.SPMapData, factory)
-    link(path, display_name=title, short_name=short, sort_order=order, thumbnail=picture)
+    make_data(name, "Data/Maps", unreal.SPMapData)
+    link(f"{ROOT}/Data/Maps/{name}", display_name=title, short_name=short, sort_order=order, thumbnail=picture)
 
 
 def main():
@@ -178,7 +224,9 @@ def main():
     for path in sorted(glob.glob(os.path.join(ART, "UI", "T_*.png"))):
         picture = import_file(path, f"{ROOT}/UI/Menu")
         picture.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
-        picture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+        # The heroes are large and there are many, so they get compressed. Buttons and text stay exact.
+        exact = "_Hero_" not in picture.get_name()
+        picture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON if exact else unreal.TextureCompressionSettings.TC_BC7)
         picture.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
         assets.save_loaded_asset(picture)
         pictures[picture.get_name()] = picture
@@ -189,6 +237,7 @@ def main():
          short_name="Cargo Ship", description="Tight container lanes, open rails, water all around")
     make_map("DA_M01_AbandonedCity", "Abandoned City", "Abandoned City", 2, pictures["T_Map_AbandonedCity"])
     make_map("DA_M02_NormalCity", "Normal City", "Normal City", 3, pictures["T_Map_NormalCity"])
+    import_operators(pictures)
     unreal.log("Strikepoint: ART FINISHED")
 
 

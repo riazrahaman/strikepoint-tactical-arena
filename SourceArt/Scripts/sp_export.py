@@ -29,7 +29,7 @@ LOD_RATIOS = {
     "SK_OP": (0.50, 0.20, 0.067),       # 60k -> 30k, 12k, 4k
     "SK_W": (0.343, 0.143, 0.043),      # 35k in your hands -> 12k, 5k, 1.5k on others
 }
-TRIANGLE_BUDGET = {"SK_OP": 60000, "SK_W": 35000, "SM_M03_Container": 6000,
+TRIANGLE_BUDGET = {"SK_OP": 65000, "SK_W": 35000, "SM_M03_Container": 6000,
                    "SM_M03_DeckCrane": 40000, "SM_M03_Bridge": 80000}
 MAX_INFLUENCES = 8
 

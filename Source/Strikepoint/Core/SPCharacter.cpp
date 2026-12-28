@@ -15,6 +15,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
@@ -117,6 +118,17 @@ void ASPCharacter::Equip()
 	}
 	GetMesh()->SetSkeletalMeshAsset(Body);
 	GetMesh()->SetAnimInstanceClass(USPBodyAnim::StaticClass());
+	if (State->Operator && State->Operator->Skins.IsValidIndex(State->Skin))
+	{
+		for (const TPair<FName, TSoftObjectPtr<UMaterialInterface>>& Part : State->Operator->Skins[State->Skin].Materials)
+		{
+			const int32 Slot = GetMesh()->GetMaterialIndex(Part.Key);
+			if (UMaterialInterface* Material = Slot == INDEX_NONE ? nullptr : Part.Value.LoadSynchronous())
+			{
+				GetMesh()->SetMaterial(Slot, Material);
+			}
+		}
+	}
 
 	// With a physics body, shots test the limbs. Without one, they test the capsule.
 	if (Body && Body->GetPhysicsAsset())

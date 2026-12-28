@@ -32,7 +32,7 @@ def paint_out(picture, boxes, radius=5):
 
 
 def backdrop(sheet):
-    """Sky, sea, ship and operator without any interface."""
+    """Sky, sea, ship and operator without any interface around them."""
     # Small things over sky and sea
     clean = paint_out(sheet, [(642, 40, 206, 32), (878, 30, 374, 52), (1050, 682, 204, 24)])
     # Everything under the panels: only a dark mood is needed there, so stretch the clean strip beside them
@@ -48,6 +48,63 @@ def backdrop(sheet):
     clean = clean.astype(np.float32)
     clean[:, :662] = left * blend + clean[:, :662] * (1 - blend)
     return np.clip(clean, 0, 255).astype(np.uint8)
+
+
+def find_figure(sheet):
+    """Mask of the painted operator, 0 or 1."""
+    mask = np.full(sheet.shape[:2], cv2.GC_BGD, np.uint8)
+    mask[104:, 786:1162] = cv2.GC_PR_BGD
+    rough = np.array([[905, 115], [985, 112], [1005, 160], [995, 235], [1030, 265], [1070, 300], [1095, 400], [1090, 480], [1060, 560],
+                      [1050, 718], [850, 718], [820, 630], [815, 520], [795, 440], [830, 330], [870, 270], [890, 230], [885, 150]])
+    cv2.fillPoly(mask, [rough], cv2.GC_PR_FGD)
+    # Thin or dark things it would miss: goggles, headset, aerial, barrel
+    for a, b, wide in (((915, 112), (968, 112), 8), ((904, 129), (915, 129), 7), ((938, 125), (945, 140), 14), ((892, 170), (892, 215), 8), ((1001, 170), (1001, 215), 8),
+                       ((1016, 232), (1012, 300), 2), ((1062, 535), (1152, 606), 7), ((1050, 522), (1108, 518), 2), ((1098, 541), (1106, 543), 3)):
+        cv2.line(mask, a, b, cv2.GC_FGD, wide)
+    cv2.setRNGSeed(1)
+    cv2.grabCut(sheet, mask, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
+    _, parts, sizes, _ = cv2.connectedComponentsWithStats(((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD)).astype(np.uint8))
+    return (parts == 1 + np.argmax(sizes[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
+
+
+# Rows of the sheet that show containers: from, to, first column and width of the piece to repeat
+SHIP_ROWS = ((306, 329, 722, 76), (329, 377, 1084, 84))
+
+
+def without_figure(picture, figure):
+    """Fills the operator's place from both sides. Someone always stands in front of it, so only the rim matters."""
+    hole = cv2.dilate(figure, np.ones((11, 11), np.uint8))
+    hole[640:] |= cv2.dilate(hole[640:], np.ones((1, 41), np.uint8))
+    out = picture.astype(np.float32)
+    soft = cv2.GaussianBlur(out, (0, 0), 5)
+    for y in range(picture.shape[0]):
+        inside = np.flatnonzero(hole[y])
+        if not len(inside):
+            continue
+        a, b = inside[0] - 1, min(inside[-1] + 1, picture.shape[1] - 1)
+        n = b - a - 1
+        share = np.linspace(0, 1, n)[:, None]
+        share = share * share * (3 - 2 * share)
+        fill = out[y, max(a - 6, 0):a + 1].mean(0) * (1 - share) + out[y, b:b + 7].mean(0) * share
+        start, wide = next(((x, w) for top, low, x, w in SHIP_ROWS if top <= y < low), (0, 0))
+        if wide:                                        # more containers of the same rows
+            fill = out[y, start + (np.arange(a + 1, b) - start) % wide]
+        elif 276 <= y < 306:                            # nothing of the crane's arm
+            fill = out[275, a + 1:b]
+        elif y > 440:                                   # waves, borrowed from the left and turned round and round
+            steps = np.arange(n) % 180
+            fill = fill + (out[y] - soft[y])[a - np.minimum(steps, 180 - steps)]
+        out[y, a + 1:b] = fill
+    smooth = cv2.GaussianBlur(out, (0, 0), 0.8)
+    return np.clip(np.where(hole[..., None] > 0, smooth, out), 0, 255).astype(np.uint8)
+
+
+def hero(sheet, figure):
+    """The sheet's own operator on a clear background: 560 x 640 at (668, 80). BGRA."""
+    view = enlarge(sheet[80:720, 668:1228])
+    inner = cv2.erode(figure, np.ones((3, 3), np.uint8))[80:720, 668:1228]
+    alpha = cv2.GaussianBlur(cv2.resize(inner * 255, None, fx=SCALE, fy=SCALE, interpolation=cv2.INTER_CUBIC), (0, 0), 1.3)
+    return np.dstack([view, alpha])
 
 
 def glow_button(width, height, stops, margin, chevrons):
@@ -96,7 +153,9 @@ def main():
     sheet = cv2.imread(home)
     if sheet is None or sheet.shape[:2] != (720, 1280):
         raise SystemExit("The home sheet must be 1280 x 720")
-    save("T_Home_Backdrop", enlarge(backdrop(sheet)))
+    figure = find_figure(sheet)
+    save("T_Home_Backdrop", enlarge(without_figure(backdrop(sheet), figure)))
+    save("T_Hero_OP01_Assault_0", hero(sheet, figure))      # the other heroes come from sp_operator_pictures.py
     save("T_Home_Avatar", enlarge(sheet[38:74, 886:922], 3))
     ship = sheet[256:397, 353:622]
     save("T_Map_CargoShip", enlarge(paint_out(ship, [(5, 3, 95, 24), (5, 119, 158, 19)])))

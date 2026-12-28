@@ -28,6 +28,10 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Loadout")
 	TObjectPtr<USPOperatorData> Operator;
 
+	/** Which of the operator's skins. */
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Loadout")
+	uint8 Skin = 0;
+
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Loadout")
 	TObjectPtr<USPWeaponData> Primary;
 
