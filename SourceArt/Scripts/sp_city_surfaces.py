@@ -58,6 +58,7 @@ SURFACES = {
     "SignOrange": ("Concrete", 5.0, (0.75, 0.28, 0.03), (0.80, 0.31, 0.04), (0.7, 0.25, 0.03), {"Rough": 0.5, "Dirt": 0.1, "Bump": 0.0, "Lines": 0.0}),
     "LampGlass": ("Concrete", 5.0, (0.80, 0.78, 0.70), (0.86, 0.84, 0.76), (0.8, 0.78, 0.7), {"Rough": 0.3, "Dirt": 0.0, "Bump": 0.0, "Lines": 0.0}),
     "SignalRed": ("Concrete", 5.0, (0.70, 0.02, 0.01), (0.75, 0.03, 0.015), (0.7, 0.02, 0.01), {"Rough": 0.3, "Dirt": 0.0, "Bump": 0.0, "Lines": 0.0}),
+    "SignalAmber": ("Concrete", 5.0, (0.70, 0.22, 0.02), (0.75, 0.25, 0.02), (0.7, 0.22, 0.02), {"Rough": 0.3, "Dirt": 0.0, "Bump": 0.0, "Lines": 0.0}),
     "CleanRubber": ("Concrete", 1.0, (0.016, 0.016, 0.017), (0.022, 0.022, 0.023), (0.012, 0.012, 0.012), {"Rough": 0.8, "Dirt": 0.1}),
 }
 COLORS = {name: tuple((a + b) / 2 for a, b in zip(row[2], row[3])) for name, row in SURFACES.items()}

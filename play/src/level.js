@@ -8,7 +8,7 @@ export const MAPS = {
   M03: { name: 'Cargo Ship (Sea Arena)', short: 'Cargo Ship', art: 'T_Map_CargoShip', detail: 'Fight between the containers. Fall into the sea and you respawn.', step: 'Footstep_Steel', air: 'Sea_Loop',
     sun: [0.45, 0.52, 0.42], light: [1.0, 0.86, 0.68], power: 3.6, sky: [0.10, 0.24, 0.46], horizon: [0.62, 0.68, 0.72], cloud: 0.55, haze: 0.0016, ambient: 1.5 },
   M01: { name: 'Abandoned City', short: 'Abandoned City', art: 'T_Map_AbandonedCity', detail: 'Overgrown ruins, a fallen flyover and a flooded canal.', step: 'Footstep_Stone', air: 'Wind_Loop',
-    sun: [-0.55, 0.50, 0.38], light: [1.0, 0.84, 0.64], power: 3.4, sky: [0.20, 0.30, 0.42], horizon: [0.66, 0.65, 0.60], cloud: 0.75, haze: 0.0062, ambient: 1.8 },
+    sun: [-0.55, 0.50, 0.38], light: [1.0, 0.84, 0.64], power: 3.9, sky: [0.20, 0.30, 0.42], horizon: [0.66, 0.65, 0.60], cloud: 0.75, haze: 0.0062, ambient: 2.25 },
   M02: { name: 'Normal City', short: 'Normal City', art: 'T_Map_NormalCity', detail: 'A busy downtown square, a museum and the station footbridge.', step: 'Footstep_Stone', air: 'City_Loop',
     sun: [0.42, 0.66, -0.35], light: [1.0, 0.93, 0.82], power: 3.8, sky: [0.09, 0.25, 0.56], horizon: [0.60, 0.70, 0.79], cloud: 0.35, haze: 0.0030, ambient: 1.75 },
 };

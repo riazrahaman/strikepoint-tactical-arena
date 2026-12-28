@@ -282,6 +282,7 @@ export class Fighter {
   fallIn() {
     const wasAlive = this.alive;
     this.fellIn = true;
+    this.health = 0;
     this.alive = this.trigger = this.aiming = false;
     this.body.group.visible = false;
     this.match.splash(this.at);

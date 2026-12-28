@@ -19,10 +19,10 @@ Kind = unreal.MaterialSamplerType
 PLAIN = {
     "Glove": ((0.035, 0.034, 0.032), 0.75, 0.0), "Strap": ((0.045, 0.043, 0.038), 0.80, 0.0), "Plastic": ((0.022, 0.022, 0.023), 0.48, 0.0),
     "Metal": ((0.20, 0.20, 0.20), 0.35, 1.0), "Lens": ((0.012, 0.016, 0.020), 0.06, 0.0), "Shell": ((0.35, 0.020, 0.015), 0.45, 0.0),
-    "Brass": ((0.60, 0.42, 0.16), 0.30, 1.0), "White": ((0.62, 0.62, 0.60), 0.80, 0.0), "Red": ((0.45, 0.010, 0.012), 0.75, 0.0),
+    "Brass": ((0.60, 0.42, 0.16), 0.30, 1.0), "White": ((0.62, 0.62, 0.60), 0.80, 0.0), "Red": ((0.012, 0.16, 0.055), 0.75, 0.0),
 }
 # Slot: texture repeats, shade, roughness, weave
-CLOTH = {"Gear": (1.0, 1.0, 0.88, 0.8), "Webbing": (1.0, 0.6, 0.90, 0.8), "Scarf": (1.0, 1.0, 0.92, 0.9), "Trousers": (1.4, 1.0, 0.86, 0.6), "Hard": (1.6, 1.0, 0.60, 0.25)}
+CLOTH = {"Gear": (1.0, 1.0, 0.88, 1.0), "Webbing": (1.0, 0.6, 0.90, 0.8), "Scarf": (1.0, 1.0, 0.92, 0.9), "Trousers": (1.4, 1.0, 0.86, 0.6), "Hard": (1.6, 1.0, 0.60, 0.25)}
 HAIR = ("Hair", "BrowsM", "BrowsF", "Lashes")
 
 UNIFORM = """
@@ -83,7 +83,7 @@ def make_uniform(t):
     cloth = repeat(m, 3.0, 0)
     look = kit.code(m, UNIFORM, 4, -500, 0, Shirt=(picture(m, t["T_Cloth_Olive_D"], cloth, 0, "Shirt"), "RGB"),
                     Trousers=(picture(m, t["T_Cloth_Olive_D"], cloth, 250, "Trousers"), "RGB"), Mask=picture(m, t["T_Uniform_M"], None, 500))
-    normal = kit.code(m, UNIFORM_NORMAL, 3, -500, 500, Folds=picture(m, t["T_Uniform_N"], None, 750), Weave=picture(m, t["T_Cloth_N"], cloth, 1000))
+    normal = kit.code(m, UNIFORM_NORMAL, 3, -500, 500, Folds=picture(m, t["T_OP01_Assault_Uniform_N"], None, 750, "Folds"), Weave=picture(m, t["T_Cloth_N"], cloth, 1000))
     plug(kit.split(m, look, "rgb", -250, 0), Out.MP_BASE_COLOR)
     plug(kit.split(m, look, "a", -250, 150), Out.MP_ROUGHNESS)
     plug(kit.add(m, "Constant", -250, 300, r=0.25), Out.MP_SPECULAR)
@@ -95,7 +95,7 @@ def make_cloth(t):
     m = begin("M_OpCloth")
     uv = kit.code(m, "return UV * Repeats;", 2, -1200, 0, UV=kit.add(m, "TextureCoordinate", -1400, 0), Repeats=number(m, "Repeats", 1.0, -200))
     look = kit.code(m, "return Cloth * Tint;", 3, -500, 0, Cloth=(picture(m, t["T_Cloth_Olive_D"], uv, 0, "Cloth"), "RGB"), Tint=color(m, "Tint", 250))
-    normal = kit.code(m, CLOTH_NORMAL, 3, -500, 500, Weave=picture(m, t["T_Cloth_N"], uv, 500), Bump=number(m, "Bump", 0.8, 750))
+    normal = kit.code(m, CLOTH_NORMAL, 3, -500, 500, Weave=picture(m, t["T_Cloth_N"], uv, 500, "Weave"), Bump=number(m, "Bump", 0.8, 750))
     plug(look, Out.MP_BASE_COLOR)
     plug(number(m, "Rough", 0.88, 850), Out.MP_ROUGHNESS)
     plug(kit.add(m, "Constant", -250, 300, r=0.3), Out.MP_SPECULAR)
@@ -172,14 +172,14 @@ class Wardrobe:
             tint = [min((c * (1.0 if slot == "Hair" else 0.5)) ** 1.5 * 1.6, 1.0) for c in look["hair_color"]]
             return self.item(f"MI_Op_{slot}_{operator}", self.hair, {"Photo": f"T_{slot}_D"}, {"Tint": tint})
         if slot == "Uniform":
-            return self.item(f"MI_Op_Uniform_{shirt}_{trousers}", self.uniform, {"Shirt": f"T_Cloth_{shirt}_D", "Trousers": f"T_Cloth_{trousers}_D"})
+            return self.item(f"MI_Op_Uniform_{operator}_{shirt}_{trousers}", self.uniform, {"Folds": f"T_{operator}_Uniform_N", "Shirt": f"T_Cloth_{shirt}_D", "Trousers": f"T_Cloth_{trousers}_D"})
         if slot == "Boots":
             sand = gear in ("Coyote", "Tan")
             return self.item(f"MI_Op_Boots_{'Sand' if sand else 'Dark'}", self.cloth, {"Cloth": "T_Boots_D"},
                              {"Tint": (0.16, 0.115, 0.075) if sand else (0.05, 0.046, 0.042)}, {"Repeats": 1.0, "Bump": 0.2, "Rough": 0.70})
         color = {"Hard": hard, "Trousers": trousers}.get(slot, gear)
         repeats, shade, rough, bump = CLOTH[slot]
-        return self.item(f"MI_Op_{slot}_{color}", self.cloth, {"Cloth": f"T_Cloth_{color}_D"}, {"Tint": (shade,) * 3},
+        return self.item(f"MI_Op_{slot}_{color}", self.cloth, {"Cloth": f"T_Cloth_{color}_D", "Weave": "T_Gear_N" if slot == "Gear" else "T_Cloth_N"}, {"Tint": (shade,) * 3},
                          {"Repeats": repeats, "Bump": bump, "Rough": rough})
 
 

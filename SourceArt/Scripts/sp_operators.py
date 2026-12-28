@@ -1,7 +1,7 @@
 """Strikepoint: builds the six operators on the game's skeleton and exports them.
 
   python SourceArt/Scripts/sp_operators.py [OP01_Assault ...]      needs `pip install bpy` and the assets named in sp_human.py
-Writes SourceArt/Operators/Export/SK_<name>.fbx with three lower levels of detail, and Operators.blend.
+Run sp_cloth.py first: it makes the folds of the uniforms. Writes SourceArt/Operators/Export/SK_<name>.fbx with three lower levels of detail, and Operators.blend.
 
 People come from sp_human.py. They are moved onto the skeleton in skeleton_pose.txt, so the game's
 animations fit. Metres, facing -Y, left hand at +X, feet at Z = 0.
@@ -23,6 +23,7 @@ import sp_human as human  # noqa: E402
 from sp_operator_list import OPERATORS  # noqa: E402
 
 FOLDER = os.path.join(HERE, "..", "Operators")
+CLOTH = os.path.join(FOLDER, "Cloth")
 FLIP = np.diag([1.0, -1.0, 1.0])
 TORSO = ("pelvis", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "neck_01")
 
@@ -191,7 +192,7 @@ class Soldier:
         if look.get("rolled_sleeves"):
             arm = part("lowerarm_l", "lowerarm_r", "lowerarm_twist_01_l", "lowerarm_twist_01_r", "lowerarm_twist_02_l", "lowerarm_twist_02_r")
             self.pick(lambda c: arm[c].min() > 0.5 and fingers[c].min() <= 0.25, "Skin")
-        self.clothes("clothes", "male_casualsuit01", "Uniform", keep=self.sleeve if look.get("rolled_sleeves") else None, push=0.002)
+        self.clothes("clothes", "male_casualsuit01", "Uniform", keep=self.sleeve if look.get("rolled_sleeves") else None, points=np.load(os.path.join(CLOTH, f"{self.name}.npz"))["points"])
         self.shell = (self.points[-1], [f for f in self.faces if min(f) >= self.count - len(self.points[-1])], self.weights[-1])
         self.clothes("clothes", "shoes03", "Boots", keep=lambda p: p[:, 2] < 0.17, push=0.003)
         self.clothes("eyes", "high-poly", "Eyes")
@@ -226,14 +227,15 @@ class Soldier:
         self.add(points[used], [[place[i] for i in c] for c, _ in chosen],
                  [self.person.uvs[u] * (scale or 1) for _, u in chosen], slot, self.body_rig[used])
 
-    def clothes(self, folder, name, slot, keep=None, push=0.0, faces_where=None, change=None):
-        points, uvs, faces, weights = self.person.wear(folder, name)
-        moved = self.fit.points(points, weights)
+    def clothes(self, folder, name, slot, keep=None, push=0.0, points=None):
+        """points: where the piece hangs, if sp_cloth.py has worked that out."""
+        flat, uvs, faces, weights = self.person.wear(folder, name)
+        moved = self.fit.points(flat, weights)
         rig = self.fit.weights(moved, weights)
         if push:
             moved = moved + self.normals(moved, faces) * push
-        if change:
-            moved = change(moved)
+        if points is not None:
+            moved = points.astype(float)
         good = np.ones(len(moved), bool) if keep is None else keep(moved)
         chosen = [(c, u) for c, u, _ in faces if good[c].all()]
         used = sorted({i for c, _ in chosen for i in c})
@@ -309,7 +311,7 @@ class Soldier:
         """Distance from the spine to the cloth of the torso, smoothed once for everything worn on it. In degrees."""
         if not hasattr(self, "rings"):
             self.ring_levels = np.linspace(1.06, 1.46, 33)
-            grid = self.hug(np.radians(np.arange(-24, 384, 6)), self.ring_levels)
+            grid = self.hug(np.radians(np.arange(-24, 384, 6)), self.ring_levels) + 0.005      # clear of the folds
             self.rings = grid[:, 4:65]
         column = (angle % 360) / 6
         row = np.interp(z, self.ring_levels, np.arange(33))

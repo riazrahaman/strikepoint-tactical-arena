@@ -289,8 +289,8 @@ def ruin(world):
     for k, x, y in ((1, -7, 3), (1, 4, -5), (2, -3, 5), (2, 5, -4), (0, 5, -5), (0, -6, 4)):
         z = k * 3.5
         m.box((x - 0.9, x + 0.9), (y - 0.4, y + 0.4), (z, z + 1.05), rng.choice(("OldGreen", "OldPaint", "Timber")))
-    city.ivy(m, Side((-10.4, 7.8 + 0.14, 0), (0, 1)), 20.8, 4, 10, rng, 10)
-    city.ivy(m, Side((10.4 + 0.14, -7.8, 0), (1, 0)), 15.6, 4, 10, rng, 8)
+    city.ivy(m, Side((-10.4, 7.8 + 0.14, 0), (0, 1)), 20.8, 3.3, 3.3, rng, 8)      # from the edge of the first floor: higher up there are holes in the walls
+    city.ivy(m, Side((10.4 + 0.14, -7.8, 0), (1, 0)), 15.6, 3.3, 3.3, rng, 6)
     world.place("Ruin", -6.5, 22.6, 0.15)
 
 
