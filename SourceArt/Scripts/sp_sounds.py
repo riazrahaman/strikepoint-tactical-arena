@@ -69,15 +69,32 @@ def shot(length, crack, body, low, tail, drive):
     return np.tanh(sound * drive)
 
 
-def rifle():
-    sound = shot(0.9, 0.009, 0.028, 62, 0.13, 2.2)
-    return place(sound, click(2600), 0.045, 0.12)
-
-
 def shotgun():
     sound = shot(1.3, 0.014, 0.055, 44, 0.20, 2.8)
     sound = place(sound, click(1500), 0.10, 0.12)
     return place(sound, click(1900), 0.17, 0.10)
+
+
+def quiet(length, pitch, body):
+    """Through a suppressor: no crack, a cough of gas and the action moving."""
+    sound = np.zeros(int(length * RATE))
+    place(sound, noise(length, 250, 3200) * decay(length, 0.016, 0.001), 0, 1.0)
+    place(sound, sweep(length, pitch * 2.6, pitch, body), 0, 0.9)
+    place(sound, noise(length, 100, 700) * decay(length, body * 2.2, 0.01), 0.008, 0.22)
+    place(sound, click(2500), 0.030, 0.30)
+    return place(np.tanh(sound * 1.7), click(1900), 0.055, 0.20)
+
+
+def machine_gun():
+    sound = shot(0.8, 0.010, 0.034, 56, 0.12, 2.5)
+    return place(sound, click(1300), 0.040, 0.20)
+
+
+def sniper():
+    sound = shot(2.2, 0.018, 0.075, 36, 0.42, 3.2)
+    for at, pitch, gain in ((0.62, 1500, 0.10), (0.78, 1050, 0.10), (0.96, 1200, 0.12), (1.06, 2000, 0.10)):    # the bolt
+        place(sound, click(pitch, 0.09, 0.010), at, gain)
+    return sound
 
 
 def reload():
@@ -129,7 +146,11 @@ def sea():
 
 
 SOUNDS = {                              # name: (sound, peak)
-    "S_Fire_M4A1": (rifle, 0.95),
+    "S_Fire_M4A1": (lambda: quiet(0.55, 78, 0.030), 0.80),
+    "S_Fire_DMR762": (lambda: quiet(0.75, 62, 0.045), 0.88),
+    "S_Fire_MP9C": (lambda: quiet(0.40, 105, 0.020), 0.70),
+    "S_Fire_LMG249": (machine_gun, 0.95),
+    "S_Fire_Sniper338": (sniper, 0.98),
     "S_Fire_Shotgun": (shotgun, 0.98),
     "S_Empty": (lambda: click(2300, 0.08, 0.008), 0.4),
     "S_Reload": (reload, 0.6),

@@ -155,14 +155,14 @@ def split(material, source, channels, x, y):
     return result
 
 
-def fresh(name):
+def fresh(name, folder=FOLDER):
     """An empty material. One that exists is emptied, so everything that uses it keeps it."""
-    path = f"{FOLDER}/{name}"
+    path = f"{folder}/{name}"
     if assets.does_asset_exist(path):
         material = unreal.load_asset(path)
         nodes.delete_all_material_expressions(material)
         return material
-    return tools.create_asset(name, FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+    return tools.create_asset(name, folder, unreal.Material, unreal.MaterialFactoryNew())
 
 
 def done(material):
@@ -172,8 +172,27 @@ def done(material):
     return material
 
 
+def instance(name, folder, parent):
+    path = f"{folder}/{name}"
+    item = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(
+        name, folder, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+    nodes.set_material_instance_parent(item, parent)
+    return item
+
+
+def finish_instance(item):
+    nodes.update_material_instance(item)
+    assets.save_loaded_asset(item)
+    return item
+
+
+TEXTURE_CACHE = {}
+
+
 def import_textures(import_file):
-    found = {}
+    if TEXTURE_CACHE:
+        return TEXTURE_CACHE
+    found = TEXTURE_CACHE
     for path in sorted(glob.glob(os.path.join(HERE, "..", "Textures", "T_*.png"))):
         texture = import_file(path, f"{FOLDER}/Textures")
         normal = texture.get_name().endswith("_N")
@@ -224,20 +243,14 @@ def make_surface(textures):
 def make_instances(parent, textures):
     palette = {}
     for surface, (color, changes) in SURFACES.items():
-        name = f"MI_Ship_{surface}"
-        path = f"{FOLDER}/{name}"
-        item = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(
-            name, FOLDER, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
-        nodes.set_material_instance_parent(item, parent)
+        item = instance(f"MI_Ship_{surface}", FOLDER, parent)
         nodes.set_material_instance_vector_parameter_value(item, "Paint", unreal.LinearColor(*color))
         for key, number in {**DEFAULTS, **changes}.items():
             nodes.set_material_instance_scalar_parameter_value(item, key, number)
         family = TEXTURES.get(surface, "T_Paint")
         nodes.set_material_instance_texture_parameter_value(item, "Mask", textures[f"{family}_M"])
         nodes.set_material_instance_texture_parameter_value(item, "Normal", textures[f"{family}_N"])
-        nodes.update_material_instance(item)
-        assets.save_loaded_asset(item)
-        palette[f"M_M03_{surface}"] = item
+        palette[f"M_M03_{surface}"] = finish_instance(item)
     return palette
 
 

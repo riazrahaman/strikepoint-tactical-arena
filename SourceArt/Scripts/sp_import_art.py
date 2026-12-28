@@ -11,6 +11,7 @@ import unreal
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import sp_gun_materials  # noqa: E402
 import sp_ship_materials  # noqa: E402
 
 ART = os.path.join(HERE, "..")
@@ -20,14 +21,11 @@ assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 nodes = unreal.MaterialEditingLibrary
 
-# name: colour, roughness, metallic, glow
+GUNS = ("W01_M4A1", "W02_DMR762", "W03_MP9C", "W04_LMG249", "W05_Sniper338", "W06_Shotgun")
+
+# Plain ones. The rest are in sp_gun_materials.py and sp_ship_materials.py. name: colour, roughness, metallic, glow
 MATERIALS = {
-    "MI_GunMetal": ((0.035, 0.037, 0.040), 0.38, 0.9, 0),
-    "MI_GunPolymer": ((0.022, 0.023, 0.025), 0.62, 0.0, 0),
-    "MI_GunRubber": ((0.012, 0.012, 0.013), 0.85, 0.0, 0),
     "MI_GunReticle": ((1.0, 0.012, 0.006), 1.0, 0.0, 1.6),
-    "MI_GunShell": ((0.45, 0.02, 0.015), 0.5, 0.0, 0),
-    "MI_GunBrass": ((0.60, 0.38, 0.12), 0.3, 1.0, 0),
 }
 
 
@@ -126,6 +124,7 @@ def import_weapon(name, folder, palette):
     options.set_editor_property("import_textures", False)
     options.set_editor_property("import_animations", False)
     options.set_editor_property("create_physics_asset", False)
+    options.skeletal_mesh_import_data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
     mesh = import_file(os.path.join(ART, "Weapons", "Export", f"{name}.fbx"), folder, options)
     lods = unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem)
     for level in (1, 2, 3):
@@ -164,8 +163,8 @@ def main():
         if isinstance(mesh, unreal.StaticMesh):
             paint_static(mesh, palette)
 
-    carbine = import_weapon("SK_W01_M4A1", f"{ROOT}/Weapons/W01_M4A1", palette)
-    shotgun = import_weapon("SK_W06_Shotgun", f"{ROOT}/Weapons/W06_Shotgun", palette)
+    palette |= sp_gun_materials.make_all(import_file)
+    guns = {name: import_weapon(f"SK_{name}", f"{ROOT}/Weapons/{name}", palette) for name in GUNS}
 
     sounds = {}
     for path in sorted(glob.glob(os.path.join(ART, "Audio", "*.wav"))):
@@ -184,8 +183,8 @@ def main():
         assets.save_loaded_asset(picture)
         pictures[picture.get_name()] = picture
 
-    link(f"{ROOT}/Data/Weapons/DA_W01_M4A1", mesh=carbine, fire_sound=sounds["S_Fire_M4A1"], empty_sound=sounds["S_Empty"])
-    link(f"{ROOT}/Data/Weapons/DA_W06_Shotgun", mesh=shotgun, fire_sound=sounds["S_Fire_Shotgun"], empty_sound=sounds["S_Empty"])
+    for name, gun in guns.items():
+        link(f"{ROOT}/Data/Weapons/DA_{name}", mesh=gun, fire_sound=sounds[f"S_Fire_{name[4:]}"], empty_sound=sounds["S_Empty"])
     link(f"{ROOT}/Data/Maps/DA_M03_CargoShip", thumbnail=pictures["T_Map_CargoShip"], ambient_loop=sounds["S_Sea_Loop"],
          short_name="Cargo Ship", description="Tight container lanes, open rails, water all around")
     make_map("DA_M01_AbandonedCity", "Abandoned City", "Abandoned City", 2, pictures["T_Map_AbandonedCity"])

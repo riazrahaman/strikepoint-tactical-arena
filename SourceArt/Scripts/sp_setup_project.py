@@ -11,7 +11,8 @@ FOLDERS = [
     "Core", "Input",
     "Data/Operators", "Data/Weapons", "Data/Maps", "Data/Rules",
     "Characters/Shared/Rig", "Characters/Shared/Anims", "Characters/OP01_Assault",
-    "Weapons/Shared", "Weapons/W01_M4A1", "Weapons/W06_Shotgun",
+    "Weapons/Shared", "Weapons/W01_M4A1", "Weapons/W02_DMR762", "Weapons/W03_MP9C",
+    "Weapons/W04_LMG249", "Weapons/W05_Sniper338", "Weapons/W06_Shotgun",
     "Maps/M03_CargoShip/Meshes", "Maps/M03_CargoShip/Materials", "Maps/Lobby",
     "AI", "Hazards",
     "FX/Weapons", "FX/Impacts", "FX/Water",
@@ -69,6 +70,78 @@ create("DA_W01_M4A1", "Data/Weapons", unreal.SPWeaponData, {
                "falloff_start": 3000.0, "falloff_end": 7000.0, "min_damage_scale": 0.7},
     "handling": {"hip_spread": 2.0, "aim_spread": 0.1, "recoil_pitch": 0.45, "recoil_yaw": 0.2,
                  "aim_fov": 65.0, "aim_time": 0.22},
+})
+
+create("DA_W02_DMR762", "Data/Weapons", unreal.SPWeaponData, {
+    "display_name": "DMR-762 Recon Rifle",
+    "sort_order": 2,
+    "slot": unreal.SPWeaponSlot.PRIMARY,
+    "fire_mode": unreal.SPFireMode.SEMI_AUTO,
+    "rounds_per_minute": 280.0,
+    "reload_style": unreal.SPReloadStyle.MAGAZINE,
+    "magazine_size": 20,
+    "reserve_ammo": 80,
+    "reload_time": 2.6,
+    "noise_radius": 3000.0,
+}, {
+    "damage": {"base_damage": 52.0, "headshot_multiplier": 1.9, "pellets_per_shot": 1,
+               "falloff_start": 5000.0, "falloff_end": 9000.0, "min_damage_scale": 0.8},
+    "handling": {"hip_spread": 3.0, "aim_spread": 0.05, "recoil_pitch": 1.1, "recoil_yaw": 0.3,
+                 "aim_fov": 42.0, "aim_time": 0.3},
+})
+
+create("DA_W03_MP9C", "Data/Weapons", unreal.SPWeaponData, {
+    "display_name": "MP9-C Submachine Gun",
+    "sort_order": 3,
+    "slot": unreal.SPWeaponSlot.SECONDARY,
+    "fire_mode": unreal.SPFireMode.FULL_AUTO,
+    "rounds_per_minute": 950.0,
+    "reload_style": unreal.SPReloadStyle.MAGAZINE,
+    "magazine_size": 30,
+    "reserve_ammo": 120,
+    "reload_time": 1.8,
+    "noise_radius": 1800.0,
+}, {
+    "damage": {"base_damage": 20.0, "headshot_multiplier": 1.4, "pellets_per_shot": 1,
+               "falloff_start": 1500.0, "falloff_end": 4000.0, "min_damage_scale": 0.5},
+    "handling": {"hip_spread": 1.6, "aim_spread": 0.35, "recoil_pitch": 0.32, "recoil_yaw": 0.28,
+                 "aim_fov": 72.0, "aim_time": 0.16},
+})
+
+create("DA_W04_LMG249", "Data/Weapons", unreal.SPWeaponData, {
+    "display_name": "LMG-249 Heavy Support",
+    "sort_order": 4,
+    "slot": unreal.SPWeaponSlot.PRIMARY,
+    "fire_mode": unreal.SPFireMode.FULL_AUTO,
+    "rounds_per_minute": 800.0,
+    "reload_style": unreal.SPReloadStyle.BELT,
+    "magazine_size": 100,
+    "reserve_ammo": 200,
+    "reload_time": 5.0,
+    "noise_radius": 6000.0,
+}, {
+    "damage": {"base_damage": 27.0, "headshot_multiplier": 1.4, "pellets_per_shot": 1,
+               "falloff_start": 3500.0, "falloff_end": 8000.0, "min_damage_scale": 0.7},
+    "handling": {"hip_spread": 3.2, "aim_spread": 0.3, "recoil_pitch": 0.5, "recoil_yaw": 0.35,
+                 "aim_fov": 62.0, "aim_time": 0.38},
+})
+
+create("DA_W05_Sniper338", "Data/Weapons", unreal.SPWeaponData, {
+    "display_name": ".338 Bolt-Action Sniper Rifle",
+    "sort_order": 5,
+    "slot": unreal.SPWeaponSlot.PRIMARY,
+    "fire_mode": unreal.SPFireMode.MANUAL_CYCLE,
+    "rounds_per_minute": 42.0,
+    "reload_style": unreal.SPReloadStyle.MAGAZINE,
+    "magazine_size": 5,
+    "reserve_ammo": 30,
+    "reload_time": 3.2,
+    "noise_radius": 8000.0,
+}, {
+    "damage": {"base_damage": 110.0, "headshot_multiplier": 2.0, "pellets_per_shot": 1,
+               "falloff_start": 9000.0, "falloff_end": 15000.0, "min_damage_scale": 0.9},
+    "handling": {"hip_spread": 5.0, "aim_spread": 0.0, "recoil_pitch": 2.8, "recoil_yaw": 0.5,
+                 "aim_fov": 20.0, "aim_time": 0.42},
 })
 
 create("DA_W06_Shotgun", "Data/Weapons", unreal.SPWeaponData, {

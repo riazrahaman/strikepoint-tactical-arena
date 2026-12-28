@@ -84,6 +84,25 @@ void ASPGameMode::GiveLoadout(AController* Player, bool bRandom)
 	{
 		State->Operator = Catalog->Operators[FMath::RandHelper(Catalog->Operators.Num())];
 	}
+	if (bRandom)
+	{
+		// Bots bring what they like, except the sniper rifle: it is no fun to be on the other end of it
+		for (const ESPWeaponSlot Slot : { ESPWeaponSlot::Primary, ESPWeaponSlot::Secondary })
+		{
+			TArray<USPWeaponData*> Choices;
+			for (USPWeaponData* Weapon : Catalog->Weapons)
+			{
+				if (Weapon && Weapon->Slot == Slot && Weapon->FireMode != ESPFireMode::ManualCycle && !Weapon->Mesh.IsNull())
+				{
+					Choices.Add(Weapon);
+				}
+			}
+			if (!Choices.IsEmpty())
+			{
+				(Slot == ESPWeaponSlot::Primary ? State->Primary : State->Secondary) = Choices[FMath::RandHelper(Choices.Num())];
+			}
+		}
+	}
 }
 
 void ASPGameMode::SpawnBots()
