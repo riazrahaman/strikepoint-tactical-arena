@@ -127,7 +127,9 @@ def skin(name, look):
         mask = region(person, low * front * cheek * (1 - np.clip(mouth * 1.6, 0, 1)) * (head > 0.3))
         amount = np.maximum(amount, np.clip(mask * look["beard"] * (0.60 + 0.38 * hair), 0, 0.90))
     amount = amount[..., None]
-    picture = picture * (1 - amount) + np.array(look["hair_color"]) * (0.75 + 0.6 * hair[..., None]) * amount
+    # Under a braid the scalp has the colour the strands get in the material
+    shade = [min(c ** 1.5 * 1.6, 1) ** 0.4545 * 0.85 for c in look["hair_color"]] if look.get("braid") else look["hair_color"]
+    picture = picture * (1 - amount) + np.array(shade) * (0.75 + 0.6 * hair[..., None]) * amount
     save(f"T_{name}_Skin_D", picture)
 
 
@@ -172,7 +174,9 @@ def hair():
                          ("T_BrowsF", "eyebrows", "eyebrow001", "eyebrow001.png"), ("T_Lashes", "eyelashes", "eyelashes01", "eyelashes01.png")):
         picture = np.asarray(Image.open(os.path.join(human.ASSETS, *place)).convert("RGBA"), np.float32) / 255
         light = picture[..., :3].mean(2)
-        light = light / np.median(light[picture[..., 3] > 0.5]) / 2 if name == "T_Hair" else np.full_like(light, 0.5)
+        light = light / np.median(light[picture[..., 3] > 0.5])  / 2 if name == "T_Hair" else np.full_like(light, 0.5)
+        if name == "T_Hair":                            # softer, so that fair hair has no dark blotches
+            light = 0.5 + (light - 0.5) * 0.55
         save(f"{name}_D", np.dstack([light, light, light, picture[..., 3]]))
     for color in sorted({look["eyes"] for look in OPERATORS.values()}):
         picture = Image.open(os.path.join(human.ASSETS, "eyes", "materials", f"{color}_eye.png")).convert("RGBA").resize((512, 512))
