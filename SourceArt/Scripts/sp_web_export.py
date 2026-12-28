@@ -192,7 +192,7 @@ def pictures():
             if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") in ("DEFAULTS", "SURFACES", "TEXTURES")}
     data = {"city": {name: {"texture": row[0], "Tile": row[1], "A": row[2], "B": row[3], "Line": row[4], **DEFAULTS, **row[5]} for name, row in SURFACES.items()},
             "ship": {name: {"texture": ship["TEXTURES"].get(name, "T_Paint")[2:], "Paint": color, **ship["DEFAULTS"], **changes} for name, (color, changes) in ship["SURFACES"].items()},
-            "operators": {name: {"title": ROLES[name][0], "role": ROLES[name][1], "primary": ROLES[name][2], "secondary": ROLES[name][3], "eyes": look["eyes"], "hair": look["hair_color"],
+            "operators": {name: {"title": ROLES[name][0], "role": ROLES[name][1], "primary": ROLES[name][2], "secondary": ROLES[name][3], "woman": look["gender"] == "female", "eyes": look["eyes"], "hair": look["hair_color"],
                                  "skins": [{"name": s[0], "shirt": s[1], "trousers": s[2], "gear": s[3], "hard": s[4]} for s in SKINS[name]]} for name, look in OPERATORS.items()},
             "swatches": SWATCHES}
     with open(os.path.join(OUT, "looks.json"), "w", encoding="utf-8") as handle:

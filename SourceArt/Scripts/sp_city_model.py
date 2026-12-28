@@ -367,9 +367,16 @@ def car(m, kind="sedan", paint="PaintWhite", wreck=False, seed=1):
                 look.tube((x, s * (wide - 0.05), 0.33), (x, s * (wide + 0.032), 0.33), 0.215, rim, 12, 0.19)
         if not wreck:
             nose, tail = stations[-1], stations[0]
-            look.block((nose[0] - 0.05, s * nose[1] * 0.80, nose[3] - 0.03), (0.16, 0.34, 0.11), "LampGlass")
+            look.block((nose[0] - 0.07, s * nose[1] * 0.80, nose[3] - 0.03), (0.16, 0.36, 0.13), "PaintDark")
+            for lens, size in ((0.70, 0.050), (0.90, 0.044)):       # two lamps in a dark housing on each side
+                look.tube((nose[0] - 0.02, s * nose[1] * lens, nose[3] - 0.03), (nose[0] + 0.018, s * nose[1] * lens, nose[3] - 0.03), size + 0.010, "Chrome", 14)
+                look.tube((nose[0] - 0.01, s * nose[1] * lens, nose[3] - 0.03), (nose[0] + 0.024, s * nose[1] * lens, nose[3] - 0.03), size, "LampGlass", 14, size * 0.7)
+            look.block((nose[0] - 0.09, s * nose[1] * 0.99, nose[3] - 0.03), (0.10, 0.05, 0.08), "SignalAmber")
             look.block((tail[0] + 0.02, s * tail[1] * 0.92, tail[3] + 0.02), (0.10, 0.26, 0.13), "SignalRed")
-            look.block((front_foot - 0.15, s * (wide + 0.07), waist + 0.09), (0.13, 0.16, 0.11), paint)
+            look.block((tail[0] + 0.03, s * tail[1] * 0.60, tail[3] + 0.02), (0.08, 0.12, 0.11), "LampGlass")
+            look.tube((front_foot - 0.15, s * (foot - 0.02), waist + 0.05), (front_foot - 0.13, s * (wide + 0.05), waist + 0.09), 0.018, "PaintDark", 6)
+            look.tube((front_foot - 0.19, s * (wide + 0.09), waist + 0.10), (front_foot - 0.06, s * (wide + 0.08), waist + 0.10), 0.070, paint, 10, 0.035)
+            look.tube((front_foot - 0.200, s * (wide + 0.09), waist + 0.10), (front_foot - 0.188, s * (wide + 0.09), waist + 0.10), 0.060, "Chrome", 10)
         for x in (-0.86, 0.10, 1.02) if kind != "van" else (0.72, 1.62):
             look.box((x - 0.006, x + 0.006), sorted((s * (wide - 0.03), s * (wide + 0.003))), (0.36, waist - 0.12), "Dark")
         for x in (-0.62, 0.34) if kind != "van" else (0.9,):
@@ -378,6 +385,15 @@ def car(m, kind="sedan", paint="PaintWhite", wreck=False, seed=1):
     look.block((front - 0.02, 0, 0.45), (0.12, 1.25, 0.16), "Dark" if wreck else "PaintDark")
     look.block((front - 0.10, 0, 0.62), (0.20, 0.72, 0.09), "Dark" if wreck else "PaintDark")
     look.block((back + 0.03, 0, 0.62), (0.08, 0.52, 0.12), "Dark" if wreck else "PaintWhite")
+    if not wreck:
+        nose = stations[-1]
+        for k in range(4):                              # grille, plate, a lip along the bumper, wipers
+            look.block((front - 0.005, 0, 0.60 + 0.030 * k), (0.03, 0.66, 0.010), "Chrome")
+        look.block((front + 0.045, 0, 0.45), (0.012, 0.50, 0.105), "PaintWhite")
+        look.path([(front - 0.42, -nose[1] * 1.04, 0.36), (front - 0.10, -nose[1] * 0.92, 0.35), (front + 0.03, -nose[1] * 0.5, 0.35), (front + 0.05, 0, 0.35), (front + 0.03, nose[1] * 0.5, 0.35),
+                   (front - 0.10, nose[1] * 0.92, 0.35), (front - 0.42, nose[1] * 1.04, 0.36)], 0.035, "PaintDark", 6)
+        for y in (-0.45, 0.10):
+            look.tube((front_foot + 0.03, y, waist + 0.03), (front_foot - 0.10, y + 0.42, waist + 0.10), 0.010, "Dark", 5)
     if wreck:
         for s in (-1, 1):
             look.block((front - 0.12, s * stations[-1][1] * 0.80, stations[-1][3] - 0.02), (0.22, 0.32, 0.12), "Dark")

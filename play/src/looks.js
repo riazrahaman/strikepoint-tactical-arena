@@ -8,7 +8,7 @@ export const shared = {
   air: { value: null }, airStart: { value: new THREE.Vector3() }, airSize: { value: new THREE.Vector3(1, 1, 1) }, airOn: { value: 0 },
 };
 
-let tables;
+export let tables;
 const loader = new THREE.TextureLoader();
 const loaded = new Map(), made = new Map();
 
@@ -189,9 +189,9 @@ export function mapMaterial(name) {
 const PLAIN = {     // colour, roughness, metal
   Glove: [[0.035, 0.034, 0.032], 0.75, 0], Strap: [[0.045, 0.043, 0.038], 0.8, 0], Plastic: [[0.022, 0.022, 0.023], 0.48, 0],
   Metal: [[0.20, 0.20, 0.20], 0.35, 1], Lens: [[0.012, 0.016, 0.020], 0.06, 0], Shell: [[0.35, 0.02, 0.015], 0.45, 0],
-  Brass: [[0.60, 0.42, 0.16], 0.3, 1], White: [[0.62, 0.62, 0.60], 0.8, 0], Red: [[0.45, 0.01, 0.012], 0.75, 0],
+  Brass: [[0.60, 0.42, 0.16], 0.3, 1], White: [[0.62, 0.62, 0.60], 0.8, 0], Red: [[0.012, 0.16, 0.055], 0.75, 0],
 };
-const CLOTH = { Gear: [1, 1, 0.88, 0.8], Webbing: [1, 0.6, 0.9, 0.8], Scarf: [1, 1, 0.92, 0.9], Trousers: [1.4, 1, 0.86, 0.6], Hard: [1.6, 1, 0.6, 0.25] };     // repeats, shade, roughness, weave
+const CLOTH = { Gear: [1, 1, 0.88, 1], Webbing: [1, 0.6, 0.9, 0.8], Scarf: [1, 1, 0.92, 0.9], Trousers: [1.4, 1, 0.86, 0.6], Hard: [1.6, 1, 0.6, 0.25] };     // repeats, shade, roughness, weave
 const HAIR = ['Hair', 'BrowsM', 'BrowsF', 'Lashes'];
 const SHADE = 'float crease = vColor.r; crease = mix(crease, crease * crease, 0.6);';
 const SOFT = 'float crease = mix(0.55, 1.0, smoothstep(0.0, 0.8, vColor.r));';
@@ -225,7 +225,7 @@ export function operatorMaterial(operator, skin, slot) {
   } else if (slot === 'Uniform') {
     material = custom({
       key: 'uniform', options: base,
-      uniforms: { shirt: { value: picture(`T_Cloth_${worn.shirt}_D`, true) }, legs: { value: picture(`T_Cloth_${worn.trousers}_D`, true) }, folds: { value: picture('T_Uniform_M') }, foldBump: { value: picture('T_Uniform_N') }, weave: { value: picture('T_Cloth_N') } },
+      uniforms: { shirt: { value: picture(`T_Cloth_${worn.shirt}_D`, true) }, legs: { value: picture(`T_Cloth_${worn.trousers}_D`, true) }, folds: { value: picture('T_Uniform_M') }, foldBump: { value: picture(`T_${operator}_Uniform_N`) }, weave: { value: picture('T_Cloth_N') } },
       head: 'uniform sampler2D shirt, legs, folds, foldBump, weave;',
       body: `${SHADE} vec4 m = texture2D(folds, vM);
         c = mix(texture2D(shirt, vM * 3.0).rgb, texture2D(legs, vM * 3.0).rgb, m.g) * m.r * 2.0 * mix(0.35, 1.0, crease); openSky *= crease;
@@ -238,7 +238,7 @@ export function operatorMaterial(operator, skin, slot) {
     const [repeats, shade, rough, weave] = boots ? [1, 1, 0.7, 0.2] : CLOTH[slot];
     material = custom({
       key: 'cloth', options: base,
-      uniforms: { cloth: { value: picture(boots ? 'T_Boots_D' : `T_Cloth_${color}_D`, true) }, weave: { value: picture('T_Cloth_N') }, tint: vector(boots ? (sand ? [0.16, 0.115, 0.075] : [0.05, 0.046, 0.042]) : [shade, shade, shade]), kRepeats: { value: repeats }, kRough: { value: rough }, kWeave: { value: weave } },
+      uniforms: { cloth: { value: picture(boots ? 'T_Boots_D' : `T_Cloth_${color}_D`, true) }, weave: { value: picture(slot === 'Gear' ? 'T_Gear_N' : 'T_Cloth_N') }, tint: vector(boots ? (sand ? [0.16, 0.115, 0.075] : [0.05, 0.046, 0.042]) : [shade, shade, shade]), kRepeats: { value: repeats }, kRough: { value: rough }, kWeave: { value: weave } },
       head: 'uniform sampler2D cloth, weave; uniform vec3 tint; uniform float kRepeats, kRough, kWeave;',
       body: `${SHADE} vec2 at = vM * kRepeats; bumpAt = at; c = texture2D(cloth, at).rgb * tint * mix(0.30, 1.0, crease); openSky *= crease; roughFound = kRough;
         bumpFound = vec3((texture2D(weave, at).xy * 2.0 - 1.0) * kWeave, 1.0);`,

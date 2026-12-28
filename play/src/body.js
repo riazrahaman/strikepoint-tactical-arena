@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { fetchModel } from './files.js';
 import { makeGun } from './guns.js';
-import { operatorMaterial } from './looks.js';
+import { operatorMaterial, tables } from './looks.js';
 
 const { PI, sin, cos, min, max, abs, sqrt, atan2, exp } = Math;
 const SPINE = ['spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05'];
@@ -77,6 +77,8 @@ export class Body {
 
   constructor(operator, skin, near, far) {
     this.group = new THREE.Group();
+    // The skeleton is a broad man's
+    this.shoulders = tables.operators[operator].woman ? 0.82 : 0.92;
     const scene = clone((near ?? far).scene);
     measure(scene);
     this.group.add(scene);
@@ -139,7 +141,7 @@ export class Body {
   set(name, turn) {
     const from = rest.from[name];
     this.turn[name].copy(turn);
-    if (from) this.at[name].copy(rest.offset[name]).applyQuaternion(this.turn[from]).add(this.at[from]);
+    if (from) this.at[name].copy(rest.offset[name]).multiplyScalar(name.startsWith('upperarm') ? this.shoulders : 1).applyQuaternion(this.turn[from]).add(this.at[from]);
   }
 
   /** Two bones that reach for a point. `pole` is where the middle joint points. */

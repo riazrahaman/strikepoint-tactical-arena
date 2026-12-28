@@ -19,7 +19,7 @@ TEXTURES = os.path.join(HERE, "..", "Textures", "Operators")
 PLAIN = {   # colour, roughness, metal
     "Glove": ((0.035, 0.034, 0.032), 0.75, 0), "Strap": ((0.045, 0.043, 0.038), 0.8, 0), "Plastic": ((0.022, 0.022, 0.023), 0.48, 0),
     "Metal": ((0.20, 0.20, 0.20), 0.35, 1), "Lens": ((0.012, 0.016, 0.020), 0.06, 0.3), "Shell": ((0.35, 0.02, 0.015), 0.45, 0),
-    "Brass": ((0.60, 0.42, 0.16), 0.3, 1), "White": ((0.62, 0.62, 0.60), 0.8, 0), "Red": ((0.45, 0.01, 0.012), 0.75, 0),
+    "Brass": ((0.60, 0.42, 0.16), 0.3, 1), "White": ((0.62, 0.62, 0.60), 0.8, 0), "Red": ((0.012, 0.16, 0.055), 0.75, 0),
 }
 
 
@@ -66,6 +66,20 @@ class Shader:
         node.inputs["Distance"].default_value = reach
         self.link(height, node.inputs["Height"])
         self.link(node.outputs[0], self.skin.inputs["Normal"])
+
+    def folds(self, name, seams):
+        """Baked folds, with green pointing down, and seams on top of them."""
+        apart, up, flip = self.node("ShaderNodeSeparateColor"), self.node("ShaderNodeCombineColor"), self.node("ShaderNodeMath", operation="SUBTRACT")
+        self.link(self.picture(name, color=False).outputs[0], apart.inputs[0])
+        flip.inputs[0].default_value = 1
+        self.link(apart.outputs[1], flip.inputs[1])
+        for i, socket in enumerate((apart.outputs[0], flip.outputs[0], apart.outputs[2])):
+            self.link(socket, up.inputs[i])
+        turned = self.node("ShaderNodeNormalMap")
+        self.link(up.outputs[0], turned.inputs["Color"])
+        self.bumps(seams, 0.5, 0.004)
+        bump = self.skin.inputs["Normal"].links[0].from_node
+        self.link(turned.outputs[0], bump.inputs["Normal"])
 
     def set(self, **values):
         for name, value in values.items():
@@ -115,12 +129,15 @@ def paint(name, skin):
                 shader.link(mask.outputs[0], gray.inputs[i])
             shader.link(gray.outputs[0], twice.inputs[0])
             shader.link(shader.mix("MULTIPLY", 1.0, cloth, twice.outputs[0]), base)
-            shader.bumps(mask.outputs[0], 0.7, 0.012)
+            shader.folds(f"T_{name}_Uniform_N", mask.outputs[0])
             shader.set(Roughness=0.86, Sheen_Weight=0.15)
         else:                                           # Gear, Hard, Scarf
             cloth = shader.picture(f"T_Cloth_{ {'Gear': gear, 'Hard': hard, 'Scarf': gear, 'Trousers': trousers, 'Webbing': gear}[kind]}_D", {"Hard": 1.6, "Trousers": 1.4}.get(kind, 1.0))
             shader.link(shader.mix("MULTIPLY", 1.0 if kind == "Webbing" else 0.0, cloth.outputs[0], (0.6, 0.6, 0.6, 1)), base)
-            shader.bumps(cloth.outputs[0], 0.35, 0.002)
+            if kind == "Gear":
+                shader.folds("T_Gear_N", cloth.outputs[0])
+            else:
+                shader.bumps(cloth.outputs[0], 0.35, 0.002)
             shader.set(Roughness=0.62 if kind == "Hard" else 0.88)
 
 
@@ -172,7 +189,7 @@ def curl(rig, side, amounts):
             swing(rig, f"{finger}_0{number}_{side}", Quaternion(axis, math.radians(angle)))
 
 
-def carry(rig, gun):
+def carry(rig, gun, shoulders):
     """Standing at ease with the weapon low across the body."""
     forward = Vector((0.62, -0.52, -0.58)).normalized()          # where the muzzle points
     left = Vector((0, 0, 1)).cross(forward).normalized()
@@ -186,6 +203,9 @@ def carry(rig, gun):
     swing(rig, "head", Quaternion((0, 0, 1), math.radians(-7)))
     for side in "lr":
         swing(rig, f"clavicle_{side}", Quaternion((0, 0, 1), math.radians(-6 if side == "l" else 6)))
+        bpy.context.view_layer.update()                 # the skeleton is a broad man's
+        arm, root = rig.pose.bones[f"upperarm_{side}"], place(rig, f"clavicle_{side}")
+        arm.matrix = Matrix.Translation((root - arm.matrix.translation) * (1 - shoulders)) @ arm.matrix
     down = -(turned @ Vector((0, 0, 1)))
     at = lambda x, y, z: grip + turned @ Vector((x, y, z))
     reach(rig, "r", at(-0.075, -0.030, -0.030), Vector((-1.0, 0.55, -0.75)))
@@ -262,9 +282,9 @@ def main():
     scene.camera = camera
     camera.data.lens, camera.data.sensor_fit, camera.data.sensor_height = 85, "VERTICAL", 24
     aim, far = (Vector((0, 0, 1.62)), 1.9) if near else (Vector((0, 0, 1.0)), 7.9)
-    if hero:                                            # 560 x 640 of the sheet's pixels, 414 of them to a metre
+    if hero:                                            # 560 x 640 of the sheet's pixels, 455 of them to a metre
         scene.render.resolution_x, scene.render.resolution_y = round(height * 0.875), height
-        aim, far = Vector((0.03, 0, 1.262)), 640 / 414 * 85 / 24
+        aim, far = Vector((0.03, 0, 1.192)), 640 / 455 * 85 / 24
     camera.location = aim + Vector((math.sin(math.radians(angle)) * far, -math.cos(math.radians(angle)) * far, 0.05))
     camera.rotation_euler = (aim - camera.location).to_track_quat("-Z", "Y").to_euler()
     os.makedirs(out, exist_ok=True)
@@ -285,7 +305,7 @@ def main():
             rig = bpy.data.objects["Armature"]
             for bone in rig.pose.bones:
                 bone.matrix_basis = Matrix()
-            carry(rig, guns[name][1])
+            carry(rig, guns[name][1], 0.82 if OPERATORS[name]["gender"] == "female" else 0.92)
             for other, (collection, _) in guns.items():
                 collection.hide_render = other != name
         for skin in range(len(SKINS[name])):
