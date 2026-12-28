@@ -34,13 +34,15 @@ OPERATORS = {
 }
 
 # Skins to pick from on the home screen: name, shirt, trousers, gear, hard parts. The first is what the operator wears by default.
+# Riaz asked for 5 on the men and 10 on the women, all free. The home screen has room for 4 per operator.
 SKINS = {
-    "OP01_Assault": (("Multicam", "Multicam", "Multicam", "Coyote", "Tan"), ("Dune", "Desert", "Desert", "Tan", "Tan"), ("Midnight", "Black", "Black", "Black", "Black")),
-    "OP02_Recon": (("Dune", "Desert", "Desert", "Tan", "Tan"), ("Forest", "Woodland", "Woodland", "Olive", "Olive"), ("Harbor", "Grey", "Navy", "Black", "Navy")),
+    "OP01_Assault": (("Multicam", "Multicam", "Multicam", "Coyote", "Tan"), ("Dune", "Desert", "Desert", "Tan", "Tan"), ("Midnight", "Black", "Black", "Black", "Black"),
+                     ("Downtown", "Urban", "Urban", "Black", "Grey")),
+    "OP02_Recon": (("Dune", "Desert", "Desert", "Tan", "Tan"), ("Harbor", "Grey", "Navy", "Black", "Navy")),
     "OP03_Medic": (("Field Medic", "Grey", "Navy", "Black", "Grey"), ("Ranger", "Olive", "Olive", "OliveDark", "OliveDark"), ("Sandstorm", "Tan", "Desert", "Coyote", "Tan")),
-    "OP04_Heavy": (("Iron Olive", "Olive", "Olive", "OliveDark", "OliveDark"), ("Blackout", "Black", "Black", "Black", "Black"), ("Multicam", "Multicam", "Multicam", "Coyote", "Coyote")),
-    "OP05_Sniper": (("Forest", "Woodland", "Woodland", "Olive", "Woodland"), ("Dune", "Desert", "Desert", "Tan", "Desert"), ("Slate", "Grey", "Grey", "Black", "Black")),
-    "OP06_Breacher": (("Coyote", "Coyote", "Coyote", "Coyote", "Coyote"), ("Deep Navy", "Navy", "Navy", "Black", "Black"), ("Woodland", "Woodland", "Woodland", "OliveDark", "OliveDark")),
+    "OP04_Heavy": (("Iron Olive", "Olive", "Olive", "OliveDark", "OliveDark"), ("Blackout", "Black", "Black", "Black", "Black")),
+    "OP05_Sniper": (("Forest", "Woodland", "Woodland", "Olive", "Woodland"), ("Slate", "Grey", "Grey", "Black", "Black"), ("Arctic", "Arctic", "Arctic", "Grey", "Arctic")),
+    "OP06_Breacher": (("Coyote", "Coyote", "Coyote", "Coyote", "Coyote"),),
 }
 
 # What each of them holds in pictures. In the game anyone can carry any weapon.
@@ -57,4 +59,5 @@ ROLES = {
 SWATCHES = {
     "Multicam": (138, 124, 92), "Desert": (178, 154, 118), "Woodland": (74, 80, 50), "Olive": (86, 87, 58), "OliveDark": (62, 65, 43),
     "Coyote": (136, 107, 74), "Tan": (160, 137, 102), "Grey": (112, 116, 118), "Navy": (42, 47, 56), "Black": (28, 29, 31),
+    "Urban": (106, 110, 114), "Arctic": (206, 210, 212),
 }

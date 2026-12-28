@@ -197,6 +197,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map", meta = (AssetBundles = "Match"))
 	TSoftObjectPtr<USoundBase> AmbientLoop;
 
+	/** Empty: the one in the project settings. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map", meta = (AssetBundles = "Match"))
+	TSoftObjectPtr<USoundBase> FootstepSound;
+
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 
 #if WITH_EDITOR

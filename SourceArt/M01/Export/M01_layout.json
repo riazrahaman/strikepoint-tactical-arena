@@ -1,0 +1,2971 @@
+{
+ "actors": [
+  {
+   "mesh": "SM_M01_Road",
+   "label": "M01_000_Road",
+   "location": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Blocks",
+   "label": "M01_001_Blocks",
+   "location": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Crater",
+   "label": "M01_002_Crater",
+   "location": [
+    -2900,
+    -2255.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Canal",
+   "label": "M01_003_Canal",
+   "location": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Water",
+   "label": "M01_004_Water",
+   "location": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Barge",
+   "label": "M01_005_Barge",
+   "location": [
+    -2700,
+    3230.0,
+    -205.0
+   ],
+   "yaw": -6
+  },
+  {
+   "mesh": "SM_M01_Barge",
+   "label": "M01_006_Barge",
+   "location": [
+    -4600,
+    3900,
+    -235.0
+   ],
+   "yaw": 24
+  },
+  {
+   "mesh": "SM_M01_Crane",
+   "label": "M01_007_Crane",
+   "location": [
+    -1800,
+    2250.0,
+    15.0
+   ],
+   "yaw": 145
+  },
+  {
+   "mesh": "SM_M01_Factory",
+   "label": "M01_008_Factory",
+   "location": [
+    -160.0,
+    3000,
+    15.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Chimney",
+   "label": "M01_009_Chimney",
+   "location": [
+    -1100.0,
+    4250.0,
+    15.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Chimney",
+   "label": "M01_010_Chimney",
+   "location": [
+    -1100.0,
+    3800,
+    15.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Chimney",
+   "label": "M01_011_Chimney",
+   "location": [
+    -1100.0,
+    2100,
+    15.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Ruin",
+   "label": "M01_012_Ruin",
+   "location": [
+    -650.0,
+    -2260.0,
+    15.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayEnd",
+   "label": "M01_013_HighwayEnd",
+   "location": [
+    1400,
+    600,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_HighwaySpan",
+   "label": "M01_014_HighwaySpan",
+   "location": [
+    1400,
+    1800,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_HighwaySpan",
+   "label": "M01_015_HighwaySpan",
+   "location": [
+    1400,
+    3000,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_HighwaySpan",
+   "label": "M01_016_HighwaySpan",
+   "location": [
+    1400,
+    4200,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_HighwaySpan",
+   "label": "M01_017_HighwaySpan",
+   "location": [
+    1400,
+    5400,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_HighwaySpan",
+   "label": "M01_018_HighwaySpan",
+   "location": [
+    1400,
+    6600,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_HighwaySpan",
+   "label": "M01_019_HighwaySpan",
+   "location": [
+    1400,
+    -600,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayPier",
+   "label": "M01_020_HighwayPier",
+   "location": [
+    1400,
+    -1200,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayPier",
+   "label": "M01_021_HighwayPier",
+   "location": [
+    1400,
+    1200,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayPier",
+   "label": "M01_022_HighwayPier",
+   "location": [
+    1400,
+    2400,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayPier",
+   "label": "M01_023_HighwayPier",
+   "location": [
+    1400,
+    3600,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayPier",
+   "label": "M01_024_HighwayPier",
+   "location": [
+    1400,
+    4800,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayPier",
+   "label": "M01_025_HighwayPier",
+   "location": [
+    1400,
+    6000,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayRamp",
+   "label": "M01_026_HighwayRamp",
+   "location": [
+    1400,
+    -3050.0,
+    0
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "SM_M01_HighwayEnd",
+   "label": "M01_027_HighwayEnd",
+   "location": [
+    1400,
+    -5200,
+    0
+   ],
+   "yaw": -180
+  },
+  {
+   "mesh": "SM_M01_HighwaySpan",
+   "label": "M01_028_HighwaySpan",
+   "location": [
+    1400,
+    -6400,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayPier",
+   "label": "M01_029_HighwayPier",
+   "location": [
+    1400,
+    -4800,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_HighwayPier",
+   "label": "M01_030_HighwayPier",
+   "location": [
+    1400,
+    -5800,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_031_RailSpan",
+   "location": [
+    4350.0,
+    7500,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_032_RailPier",
+   "location": [
+    4350.0,
+    6750.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_033_RailSpan",
+   "location": [
+    4350.0,
+    6000,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_034_RailPier",
+   "location": [
+    4350.0,
+    5250.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_035_RailSpan",
+   "location": [
+    4350.0,
+    4500,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_036_RailPier",
+   "location": [
+    4350.0,
+    3750.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_037_RailSpan",
+   "location": [
+    4350.0,
+    3000,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_038_RailPier",
+   "location": [
+    4350.0,
+    2250.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_039_RailSpan",
+   "location": [
+    4350.0,
+    1500,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_040_RailSpan",
+   "location": [
+    4350.0,
+    0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_041_RailSpan",
+   "location": [
+    4350.0,
+    -1500,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_042_RailPier",
+   "location": [
+    4350.0,
+    -2250.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_043_RailSpan",
+   "location": [
+    4350.0,
+    -3000,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_044_RailPier",
+   "location": [
+    4350.0,
+    -3750.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_045_RailSpan",
+   "location": [
+    4350.0,
+    -4500,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_046_RailPier",
+   "location": [
+    4350.0,
+    -5250.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_047_RailSpan",
+   "location": [
+    4350.0,
+    -6000,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_048_RailPier",
+   "location": [
+    4350.0,
+    -6750.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailSpan",
+   "label": "M01_049_RailSpan",
+   "location": [
+    4350.0,
+    -7500,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_050_RailPier",
+   "location": [
+    4350.0,
+    -8250.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_051_RailPier",
+   "location": [
+    4350.0,
+    -1080.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_RailPier",
+   "label": "M01_052_RailPier",
+   "location": [
+    4350.0,
+    1080.0,
+    0.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_TrainCar",
+   "label": "M01_053_TrainCar",
+   "location": [
+    4350.0,
+    -600,
+    842.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_TrainCar",
+   "label": "M01_054_TrainCar",
+   "location": [
+    4350.0,
+    -1960.0,
+    842.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_TrainCar",
+   "label": "M01_055_TrainCar",
+   "location": [
+    4350.0,
+    -3320.0,
+    842.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_TrainCar",
+   "label": "M01_056_TrainCar",
+   "location": [
+    4350.0,
+    4000,
+    842.0
+   ],
+   "yaw": 0.0
+  },
+  {
+   "mesh": "SM_M01_Tower",
+   "label": "M01_057_Tower",
+   "location": [
+    -4900,
+    -2050.0,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Deco",
+   "label": "M01_058_Deco",
+   "location": [
+    -4900,
+    -4100,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_BrickRuin",
+   "label": "M01_059_BrickRuin",
+   "location": [
+    -700,
+    -4220.0,
+    10.0
+   ],
+   "yaw": -180
+  },
+  {
+   "mesh": "SM_M01_Flats",
+   "label": "M01_060_Flats",
+   "location": [
+    3140.0,
+    -2060.0,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Office",
+   "label": "M01_061_Office",
+   "location": [
+    3100.0,
+    -4000,
+    10.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Brown",
+   "label": "M01_062_Brown",
+   "location": [
+    5400.0,
+    -2060.0,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Tower",
+   "label": "M01_063_Tower",
+   "location": [
+    5400,
+    -4050.0,
+    10.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_BrickRuin",
+   "label": "M01_064_BrickRuin",
+   "location": [
+    3150.0,
+    2080.0,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Tower",
+   "label": "M01_065_Tower",
+   "location": [
+    3150.0,
+    4100,
+    10.0
+   ],
+   "yaw": -180
+  },
+  {
+   "mesh": "SM_M01_Deco",
+   "label": "M01_066_Deco",
+   "location": [
+    5400,
+    2220.0,
+    10.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Flats",
+   "label": "M01_067_Flats",
+   "location": [
+    5420.0,
+    4200,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Flats",
+   "label": "M01_068_Flats",
+   "location": [
+    -7500,
+    -2400,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Brown",
+   "label": "M01_069_Brown",
+   "location": [
+    -7800,
+    -4700,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Office",
+   "label": "M01_070_Office",
+   "location": [
+    -2800,
+    -6200,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Tower",
+   "label": "M01_071_Tower",
+   "location": [
+    -4800,
+    -6600,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Flats",
+   "label": "M01_072_Flats",
+   "location": [
+    -800,
+    -6500,
+    10.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Deco",
+   "label": "M01_073_Deco",
+   "location": [
+    3400,
+    -6400,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Tower",
+   "label": "M01_074_Tower",
+   "location": [
+    5700,
+    -6500,
+    10.0
+   ],
+   "yaw": -180
+  },
+  {
+   "mesh": "SM_M01_Tower",
+   "label": "M01_075_Tower",
+   "location": [
+    7600,
+    -2200,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Flats",
+   "label": "M01_076_Flats",
+   "location": [
+    7600,
+    -4600,
+    10.0
+   ],
+   "yaw": -180
+  },
+  {
+   "mesh": "SM_M01_Office",
+   "label": "M01_077_Office",
+   "location": [
+    7700,
+    2000,
+    10.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Brown",
+   "label": "M01_078_Brown",
+   "location": [
+    7600,
+    4200,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Flats",
+   "label": "M01_079_Flats",
+   "location": [
+    3400,
+    6600,
+    10.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_BrickRuin",
+   "label": "M01_080_BrickRuin",
+   "location": [
+    5600,
+    6600,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Brown",
+   "label": "M01_081_Brown",
+   "location": [
+    -300,
+    6200,
+    10.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_BrickRuin",
+   "label": "M01_082_BrickRuin",
+   "location": [
+    -7600,
+    1700,
+    10.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Office",
+   "label": "M01_083_Office",
+   "location": [
+    9200,
+    0,
+    10.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Deco",
+   "label": "M01_084_Deco",
+   "location": [
+    -9200,
+    0,
+    10.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Wreck0",
+   "label": "M01_085_Wreck0",
+   "location": [
+    -5000,
+    -340.0,
+    0
+   ],
+   "yaw": -12
+  },
+  {
+   "mesh": "SM_M01_Wreck1",
+   "label": "M01_086_Wreck1",
+   "location": [
+    -3700,
+    420.0,
+    0
+   ],
+   "yaw": -160
+  },
+  {
+   "mesh": "SM_M01_Wreck2",
+   "label": "M01_087_Wreck2",
+   "location": [
+    -2400,
+    -480.0,
+    0
+   ],
+   "yaw": 160
+  },
+  {
+   "mesh": "SM_M01_Wreck3",
+   "label": "M01_088_Wreck3",
+   "location": [
+    -800,
+    360.0,
+    0
+   ],
+   "yaw": -28
+  },
+  {
+   "mesh": "SM_M01_Wreck4",
+   "label": "M01_089_Wreck4",
+   "location": [
+    200,
+    -420.0,
+    0
+   ],
+   "yaw": -95
+  },
+  {
+   "mesh": "SM_M01_Wreck0",
+   "label": "M01_090_Wreck0",
+   "location": [
+    2400,
+    460.0,
+    0
+   ],
+   "yaw": 30
+  },
+  {
+   "mesh": "SM_M01_Wreck2",
+   "label": "M01_091_Wreck2",
+   "location": [
+    3200,
+    -380.0,
+    0
+   ],
+   "yaw": -172
+  },
+  {
+   "mesh": "SM_M01_Wreck1",
+   "label": "M01_092_Wreck1",
+   "location": [
+    4900,
+    -360.0,
+    0
+   ],
+   "yaw": -35
+  },
+  {
+   "mesh": "SM_M01_Wreck3",
+   "label": "M01_093_Wreck3",
+   "location": [
+    5300,
+    440.0,
+    0
+   ],
+   "yaw": 176
+  },
+  {
+   "mesh": "SM_M01_Wreck4",
+   "label": "M01_094_Wreck4",
+   "location": [
+    1650.0,
+    -4100,
+    0
+   ],
+   "yaw": -80
+  },
+  {
+   "mesh": "SM_M01_Wreck0",
+   "label": "M01_095_Wreck0",
+   "location": [
+    1140.0,
+    2000,
+    0
+   ],
+   "yaw": -97
+  },
+  {
+   "mesh": "SM_M01_Wreck2",
+   "label": "M01_096_Wreck2",
+   "location": [
+    1700,
+    3600,
+    0
+   ],
+   "yaw": 100
+  },
+  {
+   "mesh": "SM_M01_Wreck1",
+   "label": "M01_097_Wreck1",
+   "location": [
+    -5200,
+    1380.0,
+    15.0
+   ],
+   "yaw": -5
+  },
+  {
+   "mesh": "SM_M01_Wreck4",
+   "label": "M01_098_Wreck4",
+   "location": [
+    -3600,
+    -4000,
+    15.0
+   ],
+   "yaw": -50
+  },
+  {
+   "mesh": "SM_M01_Wreck3",
+   "label": "M01_099_Wreck3",
+   "location": [
+    7200,
+    -300,
+    0
+   ],
+   "yaw": -10
+  },
+  {
+   "mesh": "SM_M01_Wreck0",
+   "label": "M01_100_Wreck0",
+   "location": [
+    -7200,
+    300,
+    0
+   ],
+   "yaw": -170
+  },
+  {
+   "mesh": "SM_M01_Wreck2",
+   "label": "M01_101_Wreck2",
+   "location": [
+    1200,
+    2800,
+    660.0
+   ],
+   "yaw": -80
+  },
+  {
+   "mesh": "SM_M01_Wreck4",
+   "label": "M01_102_Wreck4",
+   "location": [
+    1580.0,
+    1200,
+    660.0
+   ],
+   "yaw": 100
+  },
+  {
+   "mesh": "SM_M01_Wreck1",
+   "label": "M01_103_Wreck1",
+   "location": [
+    1260.0,
+    -300,
+    660.0
+   ],
+   "yaw": -110
+  },
+  {
+   "mesh": "SM_M01_Tank",
+   "label": "M01_104_Tank",
+   "location": [
+    -1500,
+    -120.0,
+    0
+   ],
+   "yaw": -25
+  },
+  {
+   "mesh": "SM_M01_Tank",
+   "label": "M01_105_Tank",
+   "location": [
+    4000,
+    240.0,
+    0
+   ],
+   "yaw": 165
+  },
+  {
+   "mesh": "SM_M01_BusWreck",
+   "label": "M01_106_BusWreck",
+   "location": [
+    -3050.0,
+    -140.0,
+    0
+   ],
+   "yaw": -62
+  },
+  {
+   "mesh": "SM_M01_BusWreck",
+   "label": "M01_107_BusWreck",
+   "location": [
+    1450.0,
+    -4560.0,
+    0
+   ],
+   "yaw": -8
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_108_Barrier",
+   "location": [
+    -4400,
+    200,
+    0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_109_Barrier",
+   "location": [
+    -4400,
+    -140.0,
+    0
+   ],
+   "yaw": -84
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_110_Barrier",
+   "location": [
+    -2000,
+    560.0,
+    0
+   ],
+   "yaw": -8
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_111_Barrier",
+   "location": [
+    -300,
+    -60.0,
+    0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_112_Barrier",
+   "location": [
+    -300,
+    600.0,
+    0
+   ],
+   "yaw": -96
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_113_Barrier",
+   "location": [
+    2700,
+    -150.0,
+    0
+   ],
+   "yaw": -88
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_114_Barrier",
+   "location": [
+    2700,
+    180.0,
+    0
+   ],
+   "yaw": -93
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_115_Barrier",
+   "location": [
+    3600,
+    -600,
+    0
+   ],
+   "yaw": -5
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_116_Barrier",
+   "location": [
+    4600,
+    100,
+    0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_117_Barrier",
+   "location": [
+    4600,
+    -240.0,
+    0
+   ],
+   "yaw": -100
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_118_Barrier",
+   "location": [
+    1100,
+    -3400,
+    0
+   ],
+   "yaw": -5
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_119_Barrier",
+   "location": [
+    1740.0,
+    1500,
+    0
+   ],
+   "yaw": -85
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_120_Barrier",
+   "location": [
+    1100,
+    950.0,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_121_Barrier",
+   "location": [
+    1700,
+    -980.0,
+    0
+   ],
+   "yaw": -4
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_122_Barrier",
+   "location": [
+    -3300,
+    1700,
+    15.0
+   ],
+   "yaw": -45
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_123_Barrier",
+   "location": [
+    -4500,
+    2000,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_124_Barrier",
+   "location": [
+    -2600,
+    2450.0,
+    15.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_125_Barrier",
+   "location": [
+    1200,
+    2000,
+    660.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_126_Barrier",
+   "location": [
+    1600,
+    3400,
+    660.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_127_Barrier",
+   "location": [
+    1550.0,
+    500,
+    660.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Barrier",
+   "label": "M01_128_Barrier",
+   "location": [
+    1200,
+    4200,
+    660.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Container0",
+   "label": "M01_129_Container0",
+   "location": [
+    -3800,
+    1550.0,
+    15.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Container1",
+   "label": "M01_130_Container1",
+   "location": [
+    -3250.0,
+    2350.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Container2",
+   "label": "M01_131_Container2",
+   "location": [
+    -4600,
+    2520.0,
+    15.0
+   ],
+   "yaw": -4
+  },
+  {
+   "mesh": "SM_M01_Container0",
+   "label": "M01_132_Container0",
+   "location": [
+    -2400,
+    1460.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Container1",
+   "label": "M01_133_Container1",
+   "location": [
+    -5450.0,
+    2000,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Container2",
+   "label": "M01_134_Container2",
+   "location": [
+    1400,
+    4840.0,
+    660.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Container0",
+   "label": "M01_135_Container0",
+   "location": [
+    1080.0,
+    4840.0,
+    0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Container1",
+   "label": "M01_136_Container1",
+   "location": [
+    1740.0,
+    4860.0,
+    0
+   ],
+   "yaw": -88
+  },
+  {
+   "mesh": "SM_M01_Crates",
+   "label": "M01_137_Crates",
+   "location": [
+    -4050.0,
+    2460.0,
+    15.0
+   ],
+   "yaw": -10
+  },
+  {
+   "mesh": "SM_M01_Crates",
+   "label": "M01_138_Crates",
+   "location": [
+    -2100,
+    1060.0,
+    15.0
+   ],
+   "yaw": -40
+  },
+  {
+   "mesh": "SM_M01_Crates",
+   "label": "M01_139_Crates",
+   "location": [
+    -300,
+    2100,
+    15.0
+   ],
+   "yaw": -80
+  },
+  {
+   "mesh": "SM_M01_Crates",
+   "label": "M01_140_Crates",
+   "location": [
+    -360.0,
+    3800,
+    15.0
+   ],
+   "yaw": -10
+  },
+  {
+   "mesh": "SM_M01_Crates",
+   "label": "M01_141_Crates",
+   "location": [
+    300,
+    -1060.0,
+    15.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Crates",
+   "label": "M01_142_Crates",
+   "location": [
+    2500,
+    -1040.0,
+    15.0
+   ],
+   "yaw": -30
+  },
+  {
+   "mesh": "SM_M01_Crates",
+   "label": "M01_143_Crates",
+   "location": [
+    5000,
+    1100,
+    15.0
+   ],
+   "yaw": -15
+  },
+  {
+   "mesh": "SM_M01_Crates",
+   "label": "M01_144_Crates",
+   "location": [
+    -5800,
+    -980.0,
+    15.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Crates",
+   "label": "M01_145_Crates",
+   "location": [
+    -1400,
+    -3400,
+    15.0
+   ],
+   "yaw": -20
+  },
+  {
+   "mesh": "SM_M01_Rubble0",
+   "label": "M01_146_Rubble0",
+   "location": [
+    -3800,
+    -1160.0,
+    2.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Rubble1",
+   "label": "M01_147_Rubble1",
+   "location": [
+    -5600,
+    -600,
+    2.0
+   ],
+   "yaw": -40
+  },
+  {
+   "mesh": "SM_M01_Rubble0",
+   "label": "M01_148_Rubble0",
+   "location": [
+    2100,
+    -900,
+    2.0
+   ],
+   "yaw": -80
+  },
+  {
+   "mesh": "SM_M01_Rubble1",
+   "label": "M01_149_Rubble1",
+   "location": [
+    2600,
+    760.0,
+    2.0
+   ],
+   "yaw": -10
+  },
+  {
+   "mesh": "SM_M01_Rubble0",
+   "label": "M01_150_Rubble0",
+   "location": [
+    3900,
+    -1300,
+    2.0
+   ],
+   "yaw": -120
+  },
+  {
+   "mesh": "SM_M01_Rubble1",
+   "label": "M01_151_Rubble1",
+   "location": [
+    540.0,
+    960.0,
+    2.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Rubble0",
+   "label": "M01_152_Rubble0",
+   "location": [
+    1300,
+    -3350.0,
+    2.0
+   ],
+   "yaw": -30
+  },
+  {
+   "mesh": "SM_M01_Rubble1",
+   "label": "M01_153_Rubble1",
+   "location": [
+    920.0,
+    -950.0,
+    2.0
+   ],
+   "yaw": -50
+  },
+  {
+   "mesh": "SM_M01_RubbleBrick",
+   "label": "M01_154_RubbleBrick",
+   "location": [
+    2300.0,
+    1200.0,
+    2.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_RubbleBrick",
+   "label": "M01_155_RubbleBrick",
+   "location": [
+    -1400,
+    2720.0,
+    2.0
+   ],
+   "yaw": -70
+  },
+  {
+   "mesh": "SM_M01_RubbleBrick",
+   "label": "M01_156_RubbleBrick",
+   "location": [
+    420.0,
+    -3360.0,
+    2.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Rubble1",
+   "label": "M01_157_Rubble1",
+   "location": [
+    5700,
+    -650.0,
+    2.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Rubble1",
+   "label": "M01_158_Rubble1",
+   "location": [
+    -1000,
+    -940.0,
+    2.0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Rubble0",
+   "label": "M01_159_Rubble0",
+   "location": [
+    -4100,
+    -3200,
+    2.0
+   ],
+   "yaw": -20
+  },
+  {
+   "mesh": "SM_M01_Rubble1",
+   "label": "M01_160_Rubble1",
+   "location": [
+    4750.0,
+    1150.0,
+    2.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Rubble2",
+   "label": "M01_161_Rubble2",
+   "location": [
+    6350.0,
+    0,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Rubble2",
+   "label": "M01_162_Rubble2",
+   "location": [
+    6250.0,
+    -620.0,
+    0
+   ],
+   "yaw": -60
+  },
+  {
+   "mesh": "SM_M01_Rubble2",
+   "label": "M01_163_Rubble2",
+   "location": [
+    6280.0,
+    640.0,
+    0
+   ],
+   "yaw": -100
+  },
+  {
+   "mesh": "SM_M01_Rubble2",
+   "label": "M01_164_Rubble2",
+   "location": [
+    -6300,
+    -100,
+    0
+   ],
+   "yaw": -30
+  },
+  {
+   "mesh": "SM_M01_Rubble2",
+   "label": "M01_165_Rubble2",
+   "location": [
+    -6260.0,
+    600,
+    0
+   ],
+   "yaw": 160
+  },
+  {
+   "mesh": "SM_M01_Rubble2",
+   "label": "M01_166_Rubble2",
+   "location": [
+    -6280.0,
+    -700,
+    0
+   ],
+   "yaw": -80
+  },
+  {
+   "mesh": "SM_M01_Rubble2",
+   "label": "M01_167_Rubble2",
+   "location": [
+    1100,
+    -5340.0,
+    0
+   ],
+   "yaw": 0
+  },
+  {
+   "mesh": "SM_M01_Rubble2",
+   "label": "M01_168_Rubble2",
+   "location": [
+    1700,
+    -5280.0,
+    0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Rubble2",
+   "label": "M01_169_Rubble2",
+   "location": [
+    1400,
+    5350.0,
+    0
+   ],
+   "yaw": -10
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_170_Tree2",
+   "location": [
+    -3700,
+    -3600,
+    10.0
+   ],
+   "yaw": -107.682
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_171_Tree0",
+   "location": [
+    -2400,
+    -3700,
+    10.0
+   ],
+   "yaw": 62.674
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_172_Tree2",
+   "location": [
+    -2100,
+    -4500,
+    10.0
+   ],
+   "yaw": 93.422
+  },
+  {
+   "mesh": "SM_M01_Tree1",
+   "label": "M01_173_Tree1",
+   "location": [
+    -3300,
+    -4600,
+    10.0
+   ],
+   "yaw": -116.12
+  },
+  {
+   "mesh": "SM_M01_Tree1",
+   "label": "M01_174_Tree1",
+   "location": [
+    -2050.0,
+    -1450.0,
+    10.0
+   ],
+   "yaw": 138.577
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_175_Tree0",
+   "location": [
+    -3760.0,
+    -1560.0,
+    10.0
+   ],
+   "yaw": 8.555
+  },
+  {
+   "mesh": "SM_M01_Tree1",
+   "label": "M01_176_Tree1",
+   "location": [
+    -4650.0,
+    -1040.0,
+    10.0
+   ],
+   "yaw": -20.842
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_177_Tree0",
+   "location": [
+    -1300,
+    -1030.0,
+    10.0
+   ],
+   "yaw": -40.08
+  },
+  {
+   "mesh": "SM_M01_Tree1",
+   "label": "M01_178_Tree1",
+   "location": [
+    2300,
+    -3100,
+    10.0
+   ],
+   "yaw": 127.63
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_179_Tree0",
+   "location": [
+    4100,
+    -3100,
+    10.0
+   ],
+   "yaw": -47.034
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_180_Tree2",
+   "location": [
+    4800,
+    -3150.0,
+    10.0
+   ],
+   "yaw": -0.223
+  },
+  {
+   "mesh": "SM_M01_Tree1",
+   "label": "M01_181_Tree1",
+   "location": [
+    3980.0,
+    -1080.0,
+    10.0
+   ],
+   "yaw": -126.403
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_182_Tree0",
+   "location": [
+    2400,
+    3100,
+    10.0
+   ],
+   "yaw": 169.794
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_183_Tree2",
+   "location": [
+    3850.0,
+    3100,
+    10.0
+   ],
+   "yaw": -164.583
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_184_Tree0",
+   "location": [
+    4700,
+    1040.0,
+    10.0
+   ],
+   "yaw": 117.835
+  },
+  {
+   "mesh": "SM_M01_Tree1",
+   "label": "M01_185_Tree1",
+   "location": [
+    4800,
+    3300,
+    10.0
+   ],
+   "yaw": -112.808
+  },
+  {
+   "mesh": "SM_M01_Tree1",
+   "label": "M01_186_Tree1",
+   "location": [
+    2800,
+    -1050.0,
+    10.0
+   ],
+   "yaw": -2.633
+  },
+  {
+   "mesh": "SM_M01_Tree1",
+   "label": "M01_187_Tree1",
+   "location": [
+    -500,
+    1060.0,
+    10.0
+   ],
+   "yaw": -120.85
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_188_Tree2",
+   "location": [
+    -5820.0,
+    -3060.0,
+    10.0
+   ],
+   "yaw": 114.165
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_189_Tree0",
+   "location": [
+    -3980.0,
+    -2950.0,
+    10.0
+   ],
+   "yaw": 64.266
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_190_Tree0",
+   "location": [
+    300,
+    -3400,
+    10.0
+   ],
+   "yaw": 148.614
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_191_Tree0",
+   "location": [
+    5880.0,
+    -1060.0,
+    10.0
+   ],
+   "yaw": -100.339
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_192_Tree0",
+   "location": [
+    2200,
+    -4700,
+    10.0
+   ],
+   "yaw": -12.229
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_193_Tree2",
+   "location": [
+    4000,
+    -4700,
+    10.0
+   ],
+   "yaw": 106.209
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_194_Tree2",
+   "location": [
+    2190.0,
+    4800,
+    10.0
+   ],
+   "yaw": 110.992
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_195_Tree2",
+   "location": [
+    -6600,
+    -1400,
+    10.0
+   ],
+   "yaw": 150.858
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_196_Tree2",
+   "location": [
+    6600,
+    -1300,
+    10.0
+   ],
+   "yaw": 107.952
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_197_Tree0",
+   "location": [
+    -6800,
+    1200,
+    10.0
+   ],
+   "yaw": -21.638
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_198_Tree2",
+   "location": [
+    6700,
+    1200,
+    10.0
+   ],
+   "yaw": 22.449
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_199_Tree2",
+   "location": [
+    -3200,
+    -5400,
+    10.0
+   ],
+   "yaw": -73.534
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_200_Tree0",
+   "location": [
+    -1400,
+    -5400,
+    10.0
+   ],
+   "yaw": 152.532
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_201_Tree2",
+   "location": [
+    2400,
+    -5400,
+    10.0
+   ],
+   "yaw": -122.215
+  },
+  {
+   "mesh": "SM_M01_Tree1",
+   "label": "M01_202_Tree1",
+   "location": [
+    4500,
+    -5400,
+    10.0
+   ],
+   "yaw": -173.55
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_203_Tree0",
+   "location": [
+    2400,
+    5500,
+    10.0
+   ],
+   "yaw": -86.292
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_204_Tree2",
+   "location": [
+    4500,
+    5500,
+    10.0
+   ],
+   "yaw": -87.528
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_205_Tree2",
+   "location": [
+    500,
+    5300,
+    10.0
+   ],
+   "yaw": -125.908
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_206_Tree0",
+   "location": [
+    -800,
+    5300,
+    10.0
+   ],
+   "yaw": 145.827
+  },
+  {
+   "mesh": "SM_M01_Tree2",
+   "label": "M01_207_Tree2",
+   "location": [
+    7000,
+    -3300,
+    10.0
+   ],
+   "yaw": 13.954
+  },
+  {
+   "mesh": "SM_M01_Tree0",
+   "label": "M01_208_Tree0",
+   "location": [
+    -6600,
+    -3600,
+    10.0
+   ],
+   "yaw": 151.441
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_209_Weeds3",
+   "location": [
+    5242.23,
+    4436.06,
+    15.0
+   ],
+   "yaw": -90.381
+  },
+  {
+   "mesh": "SM_M01_Weeds0",
+   "label": "M01_210_Weeds0",
+   "location": [
+    3222.13,
+    1156.72,
+    15.0
+   ],
+   "yaw": 161.196
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_211_Weeds3",
+   "location": [
+    1589.65,
+    -2458.37,
+    0
+   ],
+   "yaw": 137.557
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_212_Weeds3",
+   "location": [
+    5827.53,
+    -4051.18,
+    15.0
+   ],
+   "yaw": 159.856
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_213_Weeds3",
+   "location": [
+    4983.12,
+    -4236.63,
+    15.0
+   ],
+   "yaw": -27.21
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_214_Weeds1",
+   "location": [
+    -5253.62,
+    185.77,
+    0
+   ],
+   "yaw": -72.36
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_215_Weeds3",
+   "location": [
+    -3121.13,
+    -1665.57,
+    15.0
+   ],
+   "yaw": 139.156
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_216_Weeds1",
+   "location": [
+    -1316.9,
+    240.99,
+    0
+   ],
+   "yaw": 93.824
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_217_Weeds1",
+   "location": [
+    -3480.81,
+    -3376.21,
+    15.0
+   ],
+   "yaw": 120.87
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_218_Weeds3",
+   "location": [
+    5778.54,
+    -2120.52,
+    15.0
+   ],
+   "yaw": 3.773
+  },
+  {
+   "mesh": "SM_M01_Weeds0",
+   "label": "M01_219_Weeds0",
+   "location": [
+    -2786.33,
+    -3392.09,
+    15.0
+   ],
+   "yaw": 10.275
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_220_Weeds3",
+   "location": [
+    4486.75,
+    4816.98,
+    15.0
+   ],
+   "yaw": 154.53
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_221_Weeds3",
+   "location": [
+    3348.63,
+    3346.52,
+    15.0
+   ],
+   "yaw": 77.832
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_222_Weeds3",
+   "location": [
+    4526.84,
+    -325.29,
+    0
+   ],
+   "yaw": 110.162
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_223_Weeds2",
+   "location": [
+    4371.63,
+    -3720.03,
+    15.0
+   ],
+   "yaw": 66.595
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_224_Weeds3",
+   "location": [
+    2173.82,
+    -4850.22,
+    15.0
+   ],
+   "yaw": -1.557
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_225_Weeds2",
+   "location": [
+    2101.66,
+    3549.63,
+    15.0
+   ],
+   "yaw": -154.62
+  },
+  {
+   "mesh": "SM_M01_Weeds0",
+   "label": "M01_226_Weeds0",
+   "location": [
+    2352.4,
+    2878.85,
+    15.0
+   ],
+   "yaw": -9.975
+  },
+  {
+   "mesh": "SM_M01_Weeds0",
+   "label": "M01_227_Weeds0",
+   "location": [
+    4272.27,
+    -4612.16,
+    15.0
+   ],
+   "yaw": -50.205
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_228_Weeds1",
+   "location": [
+    3878.09,
+    2290.62,
+    15.0
+   ],
+   "yaw": -54.969
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_229_Weeds3",
+   "location": [
+    2788.67,
+    -828.93,
+    15.0
+   ],
+   "yaw": 148.807
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_230_Weeds3",
+   "location": [
+    2428.4,
+    4211.89,
+    15.0
+   ],
+   "yaw": -52.98
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_231_Weeds3",
+   "location": [
+    2842.2,
+    4949.16,
+    15.0
+   ],
+   "yaw": -89.456
+  },
+  {
+   "mesh": "SM_M01_Weeds0",
+   "label": "M01_232_Weeds0",
+   "location": [
+    -4213.87,
+    953.11,
+    15.0
+   ],
+   "yaw": 25.25
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_233_Weeds3",
+   "location": [
+    1641.4,
+    2383.31,
+    0
+   ],
+   "yaw": -47.942
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_234_Weeds1",
+   "location": [
+    3899.91,
+    -428.57,
+    0
+   ],
+   "yaw": 163.776
+  },
+  {
+   "mesh": "SM_M01_Weeds0",
+   "label": "M01_235_Weeds0",
+   "location": [
+    5987.53,
+    -2296.7,
+    15.0
+   ],
+   "yaw": 115.796
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_236_Weeds3",
+   "location": [
+    -220.31,
+    -414.99,
+    0
+   ],
+   "yaw": 63.124
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_237_Weeds3",
+   "location": [
+    4455.39,
+    -2836.47,
+    15.0
+   ],
+   "yaw": -70.693
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_238_Weeds2",
+   "location": [
+    -3459.63,
+    -1138.75,
+    15.0
+   ],
+   "yaw": -51.641
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_239_Weeds3",
+   "location": [
+    -2031.43,
+    -4648.84,
+    15.0
+   ],
+   "yaw": 111.124
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_240_Weeds3",
+   "location": [
+    2042.03,
+    -3313.04,
+    15.0
+   ],
+   "yaw": 74.724
+  },
+  {
+   "mesh": "SM_M01_Weeds0",
+   "label": "M01_241_Weeds0",
+   "location": [
+    -4871.72,
+    -876.47,
+    15.0
+   ],
+   "yaw": 79.538
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_242_Weeds3",
+   "location": [
+    -2449.54,
+    809.7,
+    15.0
+   ],
+   "yaw": -68.852
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_243_Weeds3",
+   "location": [
+    4518.67,
+    -3019.66,
+    15.0
+   ],
+   "yaw": -109.719
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_244_Weeds1",
+   "location": [
+    501.96,
+    272.6,
+    0
+   ],
+   "yaw": 41.059
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_245_Weeds1",
+   "location": [
+    4408.26,
+    704.06,
+    0
+   ],
+   "yaw": -168.215
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_246_Weeds1",
+   "location": [
+    134.4,
+    581.85,
+    0
+   ],
+   "yaw": 40.217
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_247_Weeds2",
+   "location": [
+    4877.21,
+    1268.23,
+    15.0
+   ],
+   "yaw": -35.19
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_248_Weeds1",
+   "location": [
+    4319.55,
+    1497.94,
+    15.0
+   ],
+   "yaw": 135.663
+  },
+  {
+   "mesh": "SM_M01_Weeds0",
+   "label": "M01_249_Weeds0",
+   "location": [
+    2384.05,
+    3562.3,
+    15.0
+   ],
+   "yaw": 2.588
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_250_Weeds1",
+   "location": [
+    -2928.81,
+    -2891.1,
+    15.0
+   ],
+   "yaw": 61.501
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_251_Weeds1",
+   "location": [
+    1596.62,
+    2683.48,
+    0
+   ],
+   "yaw": -157.957
+  },
+  {
+   "mesh": "SM_M01_Weeds3",
+   "label": "M01_252_Weeds3",
+   "location": [
+    5180.93,
+    3928.36,
+    15.0
+   ],
+   "yaw": -146.569
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_253_Weeds1",
+   "location": [
+    4565.37,
+    -2020.79,
+    15.0
+   ],
+   "yaw": 115.559
+  },
+  {
+   "mesh": "SM_M01_Weeds1",
+   "label": "M01_254_Weeds1",
+   "location": [
+    -1606.83,
+    499.21,
+    0
+   ],
+   "yaw": 138.85
+  },
+  {
+   "mesh": "SM_M01_Weeds0",
+   "label": "M01_255_Weeds0",
+   "location": [
+    2713.4,
+    -906.79,
+    15.0
+   ],
+   "yaw": 46.887
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_256_Weeds2",
+   "location": [
+    -2000.0,
+    -1330.0,
+    13.0
+   ],
+   "yaw": 135.934
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_257_Weeds2",
+   "location": [
+    -3700,
+    -3100,
+    13.0
+   ],
+   "yaw": 1.119
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_258_Weeds2",
+   "location": [
+    -2100,
+    -3150.0,
+    13.0
+   ],
+   "yaw": 77.798
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_259_Weeds2",
+   "location": [
+    -3100,
+    -1400,
+    13.0
+   ],
+   "yaw": -105.464
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_260_Weeds2",
+   "location": [
+    -2600,
+    -4000,
+    13.0
+   ],
+   "yaw": -163.971
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_261_Weeds2",
+   "location": [
+    -3000,
+    -4400,
+    13.0
+   ],
+   "yaw": -88.322
+  },
+  {
+   "mesh": "SM_M01_Weeds2",
+   "label": "M01_262_Weeds2",
+   "location": [
+    -3500,
+    -4200,
+    13.0
+   ],
+   "yaw": 61.27
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_263_Lamp",
+   "location": [
+    -5400,
+    -890.0,
+    15.0
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_264_Lamp",
+   "location": [
+    -4800,
+    890.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_LampBent",
+   "label": "M01_265_LampBent",
+   "location": [
+    -4000,
+    -890.0,
+    15.0
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_266_Lamp",
+   "location": [
+    -3400,
+    890.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_267_Lamp",
+   "location": [
+    -2600,
+    -890.0,
+    15.0
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "SM_M01_LampBent",
+   "label": "M01_268_LampBent",
+   "location": [
+    -2000,
+    890.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_269_Lamp",
+   "location": [
+    -1200,
+    -890.0,
+    15.0
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_270_Lamp",
+   "location": [
+    -600,
+    890.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_LampBent",
+   "label": "M01_271_LampBent",
+   "location": [
+    200,
+    -890.0,
+    15.0
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_272_Lamp",
+   "location": [
+    800,
+    890.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_273_Lamp",
+   "location": [
+    3000,
+    -890.0,
+    15.0
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_274_Lamp",
+   "location": [
+    3600,
+    890.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_LampBent",
+   "label": "M01_275_LampBent",
+   "location": [
+    4400,
+    -890.0,
+    15.0
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_276_Lamp",
+   "location": [
+    5000,
+    890.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Lamp",
+   "label": "M01_277_Lamp",
+   "location": [
+    5800,
+    -890.0,
+    15.0
+   ],
+   "yaw": 90
+  },
+  {
+   "mesh": "SM_M01_LampBent",
+   "label": "M01_278_LampBent",
+   "location": [
+    6400,
+    890.0,
+    15.0
+   ],
+   "yaw": -90
+  },
+  {
+   "mesh": "SM_M01_Cables",
+   "label": "M01_279_Cables",
+   "location": [
+    0.0,
+    -0.0,
+    0.0
+   ],
+   "yaw": 0.0
+  }
+ ],
+ "cut_off": [
+  "SM_M01_Crates",
+  "SM_M01_Weeds0",
+  "SM_M01_Weeds1",
+  "SM_M01_Weeds2",
+  "SM_M01_Weeds3"
+ ],
+ "spawns": [
+  {
+   "location": [
+    -5700,
+    0,
+    100.0
+   ],
+   "yaw": 0
+  },
+  {
+   "location": [
+    -5600,
+    1100,
+    115.0
+   ],
+   "yaw": 0
+  },
+  {
+   "location": [
+    -3400,
+    -3500,
+    115.0
+   ],
+   "yaw": 90
+  },
+  {
+   "location": [
+    -2500,
+    -4000,
+    115.0
+   ],
+   "yaw": 90
+  },
+  {
+   "location": [
+    -300,
+    -1120.0,
+    115.0
+   ],
+   "yaw": -180
+  },
+  {
+   "location": [
+    -160.0,
+    2400,
+    115.0
+   ],
+   "yaw": -90
+  },
+  {
+   "location": [
+    450.0,
+    4750.0,
+    115.0
+   ],
+   "yaw": -90
+  },
+  {
+   "location": [
+    1300,
+    -3800,
+    100.0
+   ],
+   "yaw": 90
+  },
+  {
+   "location": [
+    1400,
+    4200,
+    100.0
+   ],
+   "yaw": -90
+  },
+  {
+   "location": [
+    2300,
+    -1100,
+    115.0
+   ],
+   "yaw": 0
+  },
+  {
+   "location": [
+    5700,
+    -100,
+    100.0
+   ],
+   "yaw": -180
+  },
+  {
+   "location": [
+    4200,
+    1660.0,
+    115.0
+   ],
+   "yaw": -90
+  },
+  {
+   "location": [
+    2400,
+    3350.0,
+    115.0
+   ],
+   "yaw": -90
+  },
+  {
+   "location": [
+    4900,
+    -3100,
+    115.0
+   ],
+   "yaw": 90
+  },
+  {
+   "location": [
+    -2200,
+    1800,
+    115.0
+   ],
+   "yaw": -180
+  },
+  {
+   "location": [
+    1400,
+    3000,
+    760.0
+   ],
+   "yaw": -90
+  }
+ ],
+ "nav_bounds": {
+  "center": [
+   0,
+   0,
+   400
+  ],
+  "size": [
+   12400,
+   10400,
+   1800
+  ]
+ },
+ "half_size": [
+  6000,
+  5000
+ ],
+ "water": [
+  {
+   "center": [
+    -3600,
+    3900,
+    -440.00000000000006
+   ],
+   "size": [
+    5200,
+    2600,
+    300
+   ]
+  }
+ ]
+}

@@ -113,6 +113,14 @@ def footstep():
     return sound + ring * decay(0.28, 0.035) * 0.14
 
 
+def footstep_stone():
+    """Boot on concrete with grit under it."""
+    sound = sweep(0.22, 150, 70, 0.016) * 0.8
+    place(sound, noise(0.22, 300, 4200) * decay(0.22, 0.012, 0.002), 0, 0.7)
+    grit = noise(0.12, 2500, 9000) * np.abs(noise(0.12, 20, 160)) * np.sin(np.pi * seconds(0.12) / 0.12)
+    return place(sound, grit, 0.035, 0.35)
+
+
 def splash():
     length = 1.9
     sound = sweep(length, 150, 38, 0.10) * 0.9
@@ -145,6 +153,24 @@ def sea():
     return noise(length, 80, 1300) * swell * 0.6 + noise(length, 900, 5000) * swell ** 3 * 0.14 + hull
 
 
+def wind():
+    """Wind through empty windows, twelve seconds that loop."""
+    length = 12.0
+    t = seconds(length)
+    gust = 0.5 + 0.3 * np.sin(2 * np.pi * t / length) + 0.2 * np.sin(2 * np.pi * t * 3 / length + 2.0)
+    howl = noise(length, 330, 460) * gust ** 3 * 0.22 + noise(length, 560, 700) * (1 - gust) ** 2 * 0.10
+    return noise(length, 60, 500) * gust * 0.8 + noise(length, 1500, 5000) * gust ** 2 * 0.10 + howl
+
+
+def city():
+    """Traffic a few streets away, twelve seconds that loop."""
+    length = 12.0
+    t = seconds(length)
+    passing = 0.6 + 0.25 * np.sin(2 * np.pi * t * 2 / length) + 0.15 * np.sin(2 * np.pi * t * 3 / length + 1.0)
+    hum = sum(np.sin(2 * np.pi * round(f * length) / length * t) for f in (50, 100, 150)) / 3
+    return noise(length, 40, 260) * 0.8 + noise(length, 400, 1800) * passing ** 2 * 0.25 + hum * 0.05
+
+
 SOUNDS = {                              # name: (sound, peak)
     "S_Fire_M4A1": (lambda: quiet(0.55, 78, 0.030), 0.80),
     "S_Fire_DMR762": (lambda: quiet(0.75, 62, 0.045), 0.88),
@@ -155,11 +181,14 @@ SOUNDS = {                              # name: (sound, peak)
     "S_Empty": (lambda: click(2300, 0.08, 0.008), 0.4),
     "S_Reload": (reload, 0.6),
     "S_Footstep_Steel": (footstep, 0.55),
+    "S_Footstep_Stone": (footstep_stone, 0.55),
     "S_Splash": (splash, 0.9),
     "S_Hit": (lambda: tone((1650,), 0.10, 0.018), 0.45),
     "S_Kill": (lambda: tone((880, 1320), 0.40, 0.06, 0.07), 0.5),
     "S_Click": (lambda: tone((1100,), 0.06, 0.010), 0.3),
     "S_Sea_Loop": (sea, 0.5),
+    "S_Wind_Loop": (wind, 0.42),
+    "S_City_Loop": (city, 0.42),
 }
 
 

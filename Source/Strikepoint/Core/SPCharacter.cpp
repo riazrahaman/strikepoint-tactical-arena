@@ -9,7 +9,9 @@
 #include "Core/SPPlayerController.h"
 #include "Core/SPPlayerState.h"
 #include "Core/SPSettings.h"
+#include "Data/SPCatalogSubsystem.h"
 #include "Data/SPDataAssets.h"
+#include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -278,7 +280,11 @@ void ASPCharacter::UpdateFootsteps(float DeltaTime)
 	{
 		StepDistance = 0.f;
 		const float Volume = IsCrouched() ? 0.2f : IsSprinting() ? 0.9f : 0.55f;
-		UGameplayStatics::PlaySoundAtLocation(this, GetDefault<USPSettings>()->FootstepSound.LoadSynchronous(),
+		const UGameInstance* Game = GetGameInstance();
+		const USPCatalogSubsystem* Catalog = Game ? Game->GetSubsystem<USPCatalogSubsystem>() : nullptr;
+		const USPMapData* Map = Catalog ? Catalog->SelectedMap : nullptr;
+		const TSoftObjectPtr<USoundBase>& Step = Map && !Map->FootstepSound.IsNull() ? Map->FootstepSound : GetDefault<USPSettings>()->FootstepSound;
+		UGameplayStatics::PlaySoundAtLocation(this, Step.LoadSynchronous(),
 			GetActorLocation() - FVector(0, 0, 85), Volume, FMath::FRandRange(0.9f, 1.1f));
 	}
 }

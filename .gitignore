@@ -21,3 +21,6 @@ __pycache__/
 /Config/Local/
 # Made from Operators.blend by sp_export.py
 /SourceArt/Operators/Export/
+# Made from the two cities' .blend files by sp_export.py
+/SourceArt/M01/Export/*.fbx
+/SourceArt/M02/Export/*.fbx
