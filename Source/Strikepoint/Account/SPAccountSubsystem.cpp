@@ -320,6 +320,14 @@ void USPAccountSubsystem::AddMatch(bool bWon, int32 MatchKills)
 	Save();
 }
 
+FText USPAccountSubsystem::GetRank() const
+{
+	const FText Metals[] = { LOCTEXT("Bronze", "BRONZE"), LOCTEXT("Silver", "SILVER"), LOCTEXT("Gold", "GOLD") };
+	const TCHAR* Steps[] = { TEXT("IV"), TEXT("III"), TEXT("II"), TEXT("I") };
+	const int32 Step = FMath::Min(Wins / 3, 11);
+	return FText::Format(INVTEXT("{0} {1}"), Metals[Step / 4], FText::FromString(Steps[Step % 4]));
+}
+
 void USPAccountSubsystem::SavePreferences()
 {
 	Save();

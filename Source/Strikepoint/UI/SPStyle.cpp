@@ -1,6 +1,7 @@
 #include "UI/SPStyle.h"
 
 #include "Brushes/SlateColorBrush.h"
+#include "Brushes/SlateImageBrush.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/CompositeFont.h"
 #include "Misc/Paths.h"
@@ -17,7 +18,7 @@ namespace
 	FButtonStyle MakeButton(const FLinearColor& Fill, const FLinearColor& Edge, const FLinearColor& HoverFill,
 		const FLinearColor& HoverEdge, const FLinearColor& Ink)
 	{
-		constexpr float Radius = 2.f, Width = 1.f;
+		constexpr float Radius = 0.f, Width = 1.f;
 		return FButtonStyle()
 			.SetNormal(FSlateRoundedBoxBrush(Fill, Radius, Edge, Width))
 			.SetHovered(FSlateRoundedBoxBrush(HoverFill, Radius, HoverEdge, Width))
@@ -31,18 +32,35 @@ namespace
 
 namespace SPStyle
 {
-	FSlateFontInfo Regular(int32 Size)
+	FSlateFontInfo Regular(float Size)
 	{
-		static const TSharedRef<const FCompositeFont> Font = LoadFont(TEXT("BarlowSemiCondensed-Medium.ttf"));
+		static const TSharedRef<const FCompositeFont> Font = LoadFont(TEXT("Rajdhani-Medium.ttf"));
 		return FSlateFontInfo(Font, Size);
 	}
 
-	FSlateFontInfo Bold(int32 Size, int32 Tracking)
+	FSlateFontInfo SemiBold(float Size)
 	{
-		static const TSharedRef<const FCompositeFont> Font = LoadFont(TEXT("BarlowSemiCondensed-Bold.ttf"));
+		static const TSharedRef<const FCompositeFont> Font = LoadFont(TEXT("Rajdhani-SemiBold.ttf"));
+		return FSlateFontInfo(Font, Size);
+	}
+
+	FSlateFontInfo Bold(float Size, int32 Tracking)
+	{
+		static const TSharedRef<const FCompositeFont> Font = LoadFont(TEXT("Rajdhani-Bold.ttf"));
 		FSlateFontInfo Info(Font, Size);
 		Info.LetterSpacing = Tracking;
 		return Info;
+	}
+
+	const FSlateBrush* Icon(const FString& Name)
+	{
+		static TMap<FString, TUniquePtr<FSlateVectorImageBrush>> Icons;
+		TUniquePtr<FSlateVectorImageBrush>& Brush = Icons.FindOrAdd(Name);
+		if (!Brush)
+		{
+			Brush = MakeUnique<FSlateVectorImageBrush>(FPaths::ProjectContentDir() / TEXT("Strikepoint/UI/Icons") / Name + TEXT(".svg"), FVector2f(24.f, 24.f));
+		}
+		return Brush.Get();
 	}
 
 	const FSlateBrush* White()
@@ -52,25 +70,25 @@ namespace SPStyle
 
 	const FSlateBrush* Card()
 	{
-		static const FSlateRoundedBoxBrush Brush(Panel, 2.f, Line, 1.f);
+		static const FSlateRoundedBoxBrush Brush(Panel, 0.f, Line, 1.f);
 		return &Brush;
 	}
 
 	const FButtonStyle& MenuButton()
 	{
-		static const FButtonStyle Style = MakeButton(Panel, Line, FLinearColor(0.03f, 0.05f, 0.06f, 0.92f), Cyan * 0.7f, Text);
+		static const FButtonStyle Style = MakeButton(Panel, Line, FLinearColor(0.035f, 0.055f, 0.068f, 0.92f), Quiet, Text);
 		return Style;
 	}
 
 	const FButtonStyle& SelectedButton()
 	{
-		static const FButtonStyle Style = MakeButton(FLinearColor(0.04f, 0.075f, 0.09f, 0.95f), Cyan, FLinearColor(0.05f, 0.09f, 0.105f, 0.95f), Cyan, Text);
+		static const FButtonStyle Style = MakeButton(FLinearColor(0.046f, 0.070f, 0.083f, 0.95f), Quiet, FLinearColor(0.06f, 0.09f, 0.105f, 0.95f), Text, Text);
 		return Style;
 	}
 
 	const FButtonStyle& ActionButton()
 	{
-		static const FButtonStyle Style = MakeButton(Amber, FLinearColor(1.f, 0.78f, 0.38f), FLinearColor(1.f, 0.60f, 0.16f), FLinearColor::White, Ink);
+		static const FButtonStyle Style = MakeButton(Amber, FLinearColor(1.f, 0.75f, 0.36f), FLinearColor(0.95f, 0.58f, 0.17f), FLinearColor::White, Ink);
 		return Style;
 	}
 
@@ -78,6 +96,13 @@ namespace SPStyle
 	{
 		static const FButtonStyle Style = MakeButton(FLinearColor::Transparent, FLinearColor::Transparent,
 			FLinearColor(1, 1, 1, 0.05f), FLinearColor::Transparent, Text);
+		return Style;
+	}
+
+	const FButtonStyle& ClearButton()
+	{
+		static const FButtonStyle Style = MakeButton(FLinearColor::Transparent, FLinearColor::Transparent,
+			FLinearColor(1, 1, 1, 0.13f), FLinearColor(1, 1, 1, 0.8f), Ink);
 		return Style;
 	}
 

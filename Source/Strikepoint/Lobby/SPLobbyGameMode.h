@@ -1,4 +1,4 @@
-// The home screen. Runs on the Cargo Ship level with a fixed camera, so the real map is the backdrop.
+// The home screen. It covers the whole window, so the level behind it is not drawn.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -6,7 +6,6 @@
 #include "GameFramework/PlayerController.h"
 #include "SPLobbyGameMode.generated.h"
 
-class ASPMenuOperator;
 class SSPHomeScreen;
 
 UCLASS()
@@ -31,8 +30,5 @@ protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
-	UPROPERTY()
-	TObjectPtr<ASPMenuOperator> Operator;
-
 	TSharedPtr<SSPHomeScreen> Screen;
 };

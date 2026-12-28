@@ -48,6 +48,11 @@ public:
 	int32 Matches = 0;
 	int32 Wins = 0;
 	int32 Kills = 0;
+	int32 GetLevel() const { return 1 + Kills / 10; }
+	int32 GetCredits() const { return Kills * 10 + Wins * 100; }
+
+	/** Bronze IV up to Gold I. One step for every three wins. */
+	FText GetRank() const;
 	void AddMatch(bool bWon, int32 MatchKills);
 
 	// Preferences

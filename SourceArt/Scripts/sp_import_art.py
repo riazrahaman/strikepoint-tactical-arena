@@ -23,8 +23,6 @@ MATERIALS = {
     "MI_GunReticle": ((1.0, 0.012, 0.006), 1.0, 0.0, 1.6),
     "MI_GunShell": ((0.45, 0.02, 0.015), 0.5, 0.0, 0),
     "MI_GunBrass": ((0.60, 0.38, 0.12), 0.3, 1.0, 0),
-    "MI_Glove": ((0.20, 0.13, 0.07), 0.85, 0.0, 0),
-    "MI_Sleeve": ((0.10, 0.105, 0.06), 0.9, 0.0, 0),
     "M_M03_BoxA": ((0.33, 0.055, 0.04), 0.6, 0.0, 0),
     "M_M03_BoxB": ((0.04, 0.115, 0.27), 0.6, 0.0, 0),
     "M_M03_BoxC": ((0.055, 0.21, 0.185), 0.6, 0.0, 0),
@@ -146,19 +144,6 @@ def import_weapon(name, folder, palette):
     return mesh
 
 
-def import_arms(name, folder, palette):
-    options = unreal.FbxImportUI()
-    options.set_editor_property("import_mesh", True)
-    options.set_editor_property("import_as_skeletal", False)
-    options.set_editor_property("import_materials", False)
-    options.set_editor_property("import_textures", False)
-    options.static_mesh_import_data.set_editor_property("combine_meshes", True)
-    options.static_mesh_import_data.set_editor_property("auto_generate_collision", False)
-    mesh = import_file(os.path.join(ART, "Weapons", "Export", f"{name}.fbx"), folder, options)
-    paint_static(mesh, palette)
-    return mesh
-
-
 def link(path, **values):
     asset = unreal.load_asset(path)
     for key, value in values.items():
@@ -166,14 +151,14 @@ def link(path, **values):
     assets.save_loaded_asset(asset)
 
 
-def make_map(name, title, short, order):
+def make_map(name, title, short, order, picture):
     """A map that the menu lists as still being built."""
     path = f"{ROOT}/Data/Maps/{name}"
     if not assets.does_asset_exist(path):
         factory = unreal.DataAssetFactory()
         factory.set_editor_property("data_asset_class", unreal.SPMapData)
         tools.create_asset(name, f"{ROOT}/Data/Maps", unreal.SPMapData, factory)
-    link(path, display_name=title, short_name=short, sort_order=order)
+    link(path, display_name=title, short_name=short, sort_order=order, thumbnail=picture)
 
 
 def main():
@@ -188,9 +173,6 @@ def main():
     carbine = import_weapon("SK_W01_M4A1", f"{ROOT}/Weapons/W01_M4A1", palette)
     shotgun = import_weapon("SK_W06_Shotgun", f"{ROOT}/Weapons/W06_Shotgun", palette)
 
-    carbine_arms = import_arms("SM_W01_Arms", f"{ROOT}/Weapons/W01_M4A1", palette)
-    shotgun_arms = import_arms("SM_W06_Arms", f"{ROOT}/Weapons/W06_Shotgun", palette)
-
     sounds = {}
     for path in sorted(glob.glob(os.path.join(ART, "Audio", "*.wav"))):
         sound = import_file(path, f"{ROOT}/Audio")
@@ -199,17 +181,21 @@ def main():
             assets.save_loaded_asset(sound)
         sounds[sound.get_name()] = sound
 
-    picture = import_file(os.path.join(ART, "UI", "T_Map_CargoShip.png"), f"{ROOT}/UI/Menu")
-    picture.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
-    picture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
-    assets.save_loaded_asset(picture)
+    pictures = {}
+    for path in sorted(glob.glob(os.path.join(ART, "UI", "T_*.png"))):
+        picture = import_file(path, f"{ROOT}/UI/Menu")
+        picture.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
+        picture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+        picture.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+        assets.save_loaded_asset(picture)
+        pictures[picture.get_name()] = picture
 
-    link(f"{ROOT}/Data/Weapons/DA_W01_M4A1", mesh=carbine, first_person_arms=carbine_arms, fire_sound=sounds["S_Fire_M4A1"], empty_sound=sounds["S_Empty"])
-    link(f"{ROOT}/Data/Weapons/DA_W06_Shotgun", mesh=shotgun, first_person_arms=shotgun_arms, fire_sound=sounds["S_Fire_Shotgun"], empty_sound=sounds["S_Empty"])
-    link(f"{ROOT}/Data/Maps/DA_M03_CargoShip", thumbnail=picture, ambient_loop=sounds["S_Sea_Loop"],
+    link(f"{ROOT}/Data/Weapons/DA_W01_M4A1", mesh=carbine, fire_sound=sounds["S_Fire_M4A1"], empty_sound=sounds["S_Empty"])
+    link(f"{ROOT}/Data/Weapons/DA_W06_Shotgun", mesh=shotgun, fire_sound=sounds["S_Fire_Shotgun"], empty_sound=sounds["S_Empty"])
+    link(f"{ROOT}/Data/Maps/DA_M03_CargoShip", thumbnail=pictures["T_Map_CargoShip"], ambient_loop=sounds["S_Sea_Loop"],
          short_name="Cargo Ship", description="Tight container lanes, open rails, water all around")
-    make_map("DA_M01_AbandonedCity", "Abandoned City", "Abandoned City", 2)
-    make_map("DA_M02_NormalCity", "Normal City", "Normal City", 3)
+    make_map("DA_M01_AbandonedCity", "Abandoned City", "Abandoned City", 2, pictures["T_Map_AbandonedCity"])
+    make_map("DA_M02_NormalCity", "Normal City", "Normal City", 3, pictures["T_Map_NormalCity"])
     unreal.log("Strikepoint: ART FINISHED")
 
 

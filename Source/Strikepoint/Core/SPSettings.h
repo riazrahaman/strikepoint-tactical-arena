@@ -6,7 +6,6 @@
 #include "SPSettings.generated.h"
 
 class UAnimInstance;
-class UAnimSequence;
 class UNiagaraSystem;
 class USkeletalMesh;
 class USoundBase;
@@ -42,9 +41,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Characters")
 	FTransform HandGrip;
 
-	/** Looping pose for the operator on the home screen. */
-	UPROPERTY(Config, EditAnywhere, Category = "Characters")
-	TSoftObjectPtr<UAnimSequence> MenuIdle;
+	/** Shown as a countdown on the home screen. */
+	UPROPERTY(Config, EditAnywhere, Category = "Menu")
+	FDateTime SeasonEnd = FDateTime(2027, 3, 31);
 
 	UPROPERTY(Config, EditAnywhere, Category = "Sound")
 	TSoftObjectPtr<USoundBase> SplashSound;

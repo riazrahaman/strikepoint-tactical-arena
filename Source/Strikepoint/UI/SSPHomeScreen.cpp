@@ -1,20 +1,20 @@
 #include "UI/SSPHomeScreen.h"
 
 #include "Account/SPAccountSubsystem.h"
+#include "Core/SPSettings.h"
 #include "Data/SPCatalogSubsystem.h"
 #include "Data/SPDataAssets.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Kismet/KismetSystemLibrary.h"
-#include "Lobby/SPMenuOperator.h"
-#include "Rendering/DrawElements.h"
 #include "UI/SPStyle.h"
 #include "UI/SSPSettingsPanel.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Layout/SBox.h"
+#include "Widgets/Layout/SConstraintCanvas.h"
 #include "Widgets/Layout/SScaleBox.h"
 #include "Widgets/Layout/SScrollBox.h"
 #include "Widgets/Layout/SWidgetSwitcher.h"
@@ -27,16 +27,15 @@
 
 namespace
 {
-	// The sheet is 1280 x 720 and so are all sizes here. The scale box fits them to any window.
+	// The sheet's size. The scale box fits it to any window.
 	constexpr float SheetWidth = 1280.f, SheetHeight = 720.f;
-	constexpr float LeftWidth = 282.f, CardWidth = 330.f, Gap = 20.f;
 
 	TSharedRef<STextBlock> Label(const TAttribute<FText>& Text, const FSlateFontInfo& Font, const TAttribute<FSlateColor>& Color = FSlateColor(SPStyle::Text))
 	{
 		return SNew(STextBlock).Text(Text).Font(Font).ColorAndOpacity(Color);
 	}
 
-	TSharedRef<STextBlock> Paragraph(const TAttribute<FText>& Text, int32 Size = 14, const FLinearColor& Color = SPStyle::Quiet)
+	TSharedRef<STextBlock> Paragraph(const TAttribute<FText>& Text, float Size = 14.f, const FLinearColor& Color = SPStyle::Quiet)
 	{
 		return SNew(STextBlock).Text(Text).Font(SPStyle::Regular(Size)).ColorAndOpacity(Color).AutoWrapText(true);
 	}
@@ -44,6 +43,16 @@ namespace
 	TSharedRef<SWidget> Panel(const TSharedRef<SWidget>& Content, const FMargin& Padding = FMargin(16))
 	{
 		return SNew(SBorder).BorderImage(SPStyle::Card()).Padding(Padding)[Content];
+	}
+
+	TSharedRef<SWidget> Block(const FLinearColor& Color)
+	{
+		return SNew(SImage).Image(SPStyle::White()).ColorAndOpacity(Color);
+	}
+
+	TSharedRef<SWidget> IconImage(const FString& Name, const TAttribute<FSlateColor>& Color = FSlateColor(SPStyle::Text))
+	{
+		return SNew(SImage).Image(SPStyle::Icon(Name)).ColorAndOpacity(Color);
 	}
 
 	TSharedRef<SWidget> Stat(const FText& Name, float Share)
@@ -59,6 +68,39 @@ namespace
 				]
 			];
 	}
+
+	/** Puts a widget at a rectangle of the sheet. */
+	void Put(SConstraintCanvas& Canvas, float X, float Y, float Width, float Height, const TSharedRef<SWidget>& Widget)
+	{
+		Canvas.AddSlot().Anchors(FAnchors(0.f)).Alignment(FVector2D::ZeroVector).Offset(FMargin(X, Y, Width, Height))[Widget];
+	}
+
+	/** Puts text with its middle line at Y. Side: 0 starts at X, 0.5 is centred on X, 1 ends at X. */
+	void PutText(SConstraintCanvas& Canvas, float X, float Y, const TSharedRef<SWidget>& Text, float Side = 0.f)
+	{
+		Text->SetVisibility(EVisibility::HitTestInvisible);
+		Canvas.AddSlot().Anchors(FAnchors(0.f)).Alignment(FVector2D(Side, 0.5)).Offset(FMargin(X, Y, 0, 0)).AutoSize(true)[Text];
+	}
+
+	/** The bright corner marks on the match and squad cards. */
+	void PutCorners(SConstraintCanvas& Canvas, float X, float Y, float Width, float Height)
+	{
+		constexpr float Long = 12.f, Thin = 2.f;
+		for (const float Left : { X, X + Width - Long })
+		{
+			for (const float Top : { Y, Y + Height - Thin })
+			{
+				Put(Canvas, Left, Top, Long, Thin, Block(SPStyle::Quiet));
+			}
+		}
+		for (const float Left : { X, X + Width - Thin })
+		{
+			for (const float Top : { Y, Y + Height - Long })
+			{
+				Put(Canvas, Left, Top, Thin, Long, Block(SPStyle::Quiet));
+			}
+		}
+	}
 }
 
 void SSPHomeScreen::Construct(const FArguments& Args)
@@ -69,19 +111,31 @@ void SSPHomeScreen::Construct(const FArguments& Args)
 	Account = Game->GetSubsystem<USPAccountSubsystem>();
 	Catalog->EnsureReady();
 
+	const TSharedRef<SConstraintCanvas> Sheet = SNew(SConstraintCanvas);
+	AddSections(*Sheet);
+	AddMatchCard(*Sheet);
+	AddSquad(*Sheet);
+
 	SAssignNew(Pages, SWidgetSwitcher);
-	Pages->AddSlot(Home)[BuildHome()];
+	Pages->AddSlot(Home)[Sheet];
 	Pages->AddSlot(Operators)[BuildOperators()];
 	Pages->AddSlot(Weapons)[BuildWeapons()];
 	Pages->AddSlot(Maps)[BuildMaps()];
-	Pages->AddSlot(BattlePass)[BuildLater(LOCTEXT("PassLater", "The battle pass is not part of this version. Everything in the game is unlocked."))];
-	Pages->AddSlot(Store)[BuildLater(LOCTEXT("StoreLater", "There is no store in this version, and nothing to buy."))];
+	Pages->AddSlot(BattlePass)[BuildNote(LOCTEXT("PassTitle", "BATTLE PASS"), LOCTEXT("PassNote", "The battle pass has no rewards yet. Everything in the game is unlocked."))];
+	Pages->AddSlot(Store)[BuildNote(LOCTEXT("StoreTitle", "STORE"), LOCTEXT("StoreNote", "The store is empty. You earn credits by playing, and nothing costs real money."))];
 	Pages->AddSlot(Leaderboards)[BuildRecord()];
 	Pages->AddSlot(Settings)[BuildSettings()];
+	Pages->AddSlot(Friends)[BuildNote(LOCTEXT("SquadTitle", "SQUAD"), LOCTEXT("SquadNote", "Playing with friends needs online play, which is not in the game yet. Until then, five bots fill the match."))];
+	Pages->AddSlot(Inbox)[BuildNote(LOCTEXT("InboxTitle", "MESSAGES"), LOCTEXT("InboxNote", "No messages."))];
+
+	const TSharedRef<SConstraintCanvas> Frame = SNew(SConstraintCanvas);
+	AddTopBar(*Frame);
+	AddFooter(*Frame);
 
 	ChildSlot
 	[
 		SNew(SOverlay)
+		+ SOverlay::Slot()[SNew(SScaleBox).Stretch(EStretch::ScaleToFill)[SNew(SImage).Image(GetPicture(TEXT("T_Home_Backdrop")))]]
 		+ SOverlay::Slot()
 		[
 			// Off until someone is chosen, so the keyboard can't reach the menu behind the sign-in
@@ -90,29 +144,15 @@ void SSPHomeScreen::Construct(const FArguments& Args)
 			[
 				SNew(SBox).WidthOverride(SheetWidth).HeightOverride(SheetHeight)
 				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().Padding(34, 28, 34, 0)[BuildTopBar()]
-					+ SVerticalBox::Slot().FillHeight(1.f).Padding(34, 48, 34, 28)[Pages.ToSharedRef()]
+					SNew(SOverlay)
+					+ SOverlay::Slot()[Pages.ToSharedRef()]
+					+ SOverlay::Slot()[Frame]
 				]
 			]
 		]
 		+ SOverlay::Slot()[BuildSignIn()]
 	];
-}
-
-int32 SSPHomeScreen::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, const FSlateRect& Clip,
-	FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool bEnabled) const
-{
-	// Darkens the left side so text reads over the sea, and fades out towards the operator
-	const FVector2D Size(Geometry.GetLocalSize());
-	const FLinearColor Dark(0.004f, 0.009f, 0.013f, 0.62f);
-	const TArray<FSlateGradientStop> Stops = {
-		FSlateGradientStop(FVector2D::ZeroVector, Dark),
-		FSlateGradientStop(FVector2D(Size.X * 0.42, 0), Dark),
-		FSlateGradientStop(FVector2D(Size.X * 0.66, 0), Dark.CopyWithNewOpacity(0.f)),
-		FSlateGradientStop(FVector2D(Size.X, 0), Dark.CopyWithNewOpacity(0.f)) };
-	FSlateDrawElement::MakeGradient(Out, Layer, Geometry.ToPaintGeometry(), Stops, Orient_Vertical);
-	return SCompoundWidget::OnPaint(Args, Geometry, Clip, Out, Layer + 1, Style, bEnabled);
+	Frame->SetVisibility(EVisibility::SelfHitTestInvisible);
 }
 
 void SSPHomeScreen::Go(EPage Target)
@@ -121,268 +161,320 @@ void SSPHomeScreen::Go(EPage Target)
 	Pages->SetActiveWidgetIndex(Target);
 }
 
-// ------------------------------------------------------------------ top bar
+// ------------------------------------------------------------------ pictures
 
-TSharedRef<SWidget> SSPHomeScreen::BuildTopBar()
+const FSlateBrush* SSPHomeScreen::GetPicture(UTexture2D* Texture) const
 {
-	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth()
-		[
-			SNew(SBox).WidthOverride(286)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[Label(LOCTEXT("Logo1", "STRIKEPOINT:"), SPStyle::Bold(23, 20))]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, -6, 0, 0)[Label(LOCTEXT("Logo2", "TACTICAL ARENA"), SPStyle::Bold(17, 20), FSlateColor(SPStyle::Cyan))]
-			]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[Tab(LOCTEXT("TabHome", "HOME"), Home)]
-			+ SHorizontalBox::Slot().AutoWidth()[Tab(LOCTEXT("TabOps", "OPERATORS"), Operators)]
-			+ SHorizontalBox::Slot().AutoWidth()[Tab(LOCTEXT("TabWeapons", "WEAPONS"), Weapons)]
-			+ SHorizontalBox::Slot().AutoWidth()[Tab(LOCTEXT("TabMaps", "MAPS"), Maps)]
-			+ SHorizontalBox::Slot().AutoWidth()[Tab(LOCTEXT("TabPass", "BATTLE PASS"), BattlePass)]
-			+ SHorizontalBox::Slot().AutoWidth()[Tab(LOCTEXT("TabStore", "STORE"), Store)]
-		]
-		+ SHorizontalBox::Slot().FillWidth(1.f)[SNullWidget::NullWidget]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)[BuildAccountCard()]
-		+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(8, 0, 0, 0)
-		[
-			SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).ContentPadding(FMargin(14, 9))
-			.OnClicked_Lambda([this] { Go(Settings); return FReply::Handled(); })
-			[Label(LOCTEXT("SettingsButton", "SETTINGS"), SPStyle::Bold(12))]
-		];
-}
-
-TSharedRef<SWidget> SSPHomeScreen::Tab(const FText& Name, EPage Target)
-{
-	auto IsHere = [this, Target] { return Current == Target; };
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SButton).ButtonStyle(&SPStyle::TabButton()).ContentPadding(FMargin(12, 8))
-			.OnClicked_Lambda([this, Target] { Go(Target); return FReply::Handled(); })
-			[
-				Label(Name, SPStyle::Bold(13), TAttribute<FSlateColor>::CreateLambda([IsHere] { return FSlateColor(IsHere() ? FLinearColor::White : SPStyle::Text * 0.7f); }))
-			]
-		]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SBox).HeightOverride(2)
-			[
-				SNew(SImage).Image(SPStyle::White()).ColorAndOpacity_Lambda([IsHere] { return FSlateColor(IsHere() ? FLinearColor::White : FLinearColor::Transparent); })
-			]
-		];
-}
-
-TSharedRef<SWidget> SSPHomeScreen::BuildAccountCard()
-{
-	return SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).ContentPadding(FMargin(12, 4))
-		.ToolTipText(LOCTEXT("SwitchPlayer", "Switch player"))
-		.OnClicked_Lambda([this] { Account->SignOut(); return FReply::Handled(); })
-		[
-			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight()
-				[Label(TAttribute<FText>::CreateLambda([this] { return FText::FromString(Account->DisplayName); }), SPStyle::Bold(13))]
-			+ SVerticalBox::Slot().AutoHeight()
-			[
-				Label(TAttribute<FText>::CreateLambda([this]
-				{
-					return FText::Format(LOCTEXT("Record", "{0} {0}|plural(one=win,other=wins), {1} {1}|plural(one=kill,other=kills)"), Account->Wins, Account->Kills);
-				}), SPStyle::Regular(11), FSlateColor(SPStyle::Quiet))
-			]
-		];
-}
-
-// ------------------------------------------------------------------ home page
-
-TSharedRef<SWidget> SSPHomeScreen::BuildHome()
-{
-	return SNew(SHorizontalBox)
-		+ SHorizontalBox::Slot().AutoWidth()
-		[
-			SNew(SBox).WidthOverride(LeftWidth)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[BuildSections()]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 16, 0, 0)[BuildNews()]
-			]
-		]
-		+ SHorizontalBox::Slot().AutoWidth().Padding(Gap, 0, 0, 0)
-		[
-			SNew(SBox).WidthOverride(CardWidth)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()[BuildMatchCard()]
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 16, 0, 0)[BuildSquad()]
-			]
-		];
-}
-
-TSharedRef<SWidget> SSPHomeScreen::BuildSections()
-{
-	const TWeakObjectPtr<USPCatalogSubsystem> List = Catalog;
-	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SBox).HeightOverride(92)
-			[
-				SNew(SButton).ButtonStyle(&SPStyle::ActionButton()).HAlign(HAlign_Center).VAlign(VAlign_Center)
-				.IsEnabled_Lambda([this] { return CanStart(); })
-				.OnClicked(this, &SSPHomeScreen::Start)
-				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Label(LOCTEXT("Play", "PLAY"), SPStyle::Bold(28, 20), FSlateColor(SPStyle::Ink))]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, -6, 0, 0)[Label(LOCTEXT("PlayDetail", "AGAINST BOTS"), SPStyle::Bold(13), FSlateColor(SPStyle::Ink))]
-				]
-			]
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)
-		[
-			SectionButton(LOCTEXT("Operators", "OPERATORS"), TAttribute<FText>::CreateLambda([List]
-			{
-				return FText::Format(LOCTEXT("OperatorCount", "{0} ready"), List->Operators.Num());
-			}), Operators)
-		]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[SectionButton(LOCTEXT("Loadout", "LOADOUT"), LOCTEXT("LoadoutDetail", "Weapons"), Weapons)]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[SectionButton(LOCTEXT("MapSelection", "MAP SELECTION"), FText::GetEmpty(), Maps)]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[SectionButton(LOCTEXT("Pass", "BATTLE PASS"), LOCTEXT("Later", "Later"), BattlePass)]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[SectionButton(LOCTEXT("Boards", "LEADERBOARDS"), LOCTEXT("YourRecord", "Your record"), Leaderboards)]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)[SectionButton(LOCTEXT("StoreSection", "STORE"), LOCTEXT("Later", "Later"), Store)];
-}
-
-TSharedRef<SWidget> SSPHomeScreen::SectionButton(const FText& Name, const TAttribute<FText>& Detail, EPage Target)
-{
-	return SNew(SBox).HeightOverride(42)
-		[
-			SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).VAlign(VAlign_Center).ContentPadding(FMargin(16, 0))
-			.OnClicked_Lambda([this, Target] { Go(Target); return FReply::Handled(); })
-			[
-				SNew(SHorizontalBox)
-				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Label(Name, SPStyle::Bold(15))]
-				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Label(Detail, SPStyle::Regular(12), FSlateColor(SPStyle::Quiet))]
-			]
-		];
-}
-
-TSharedRef<SWidget> SSPHomeScreen::BuildMatchCard()
-{
-	const TSharedRef<SHorizontalBox> MapButtons = SNew(SHorizontalBox);
-	for (int32 Index = 0; Index < Catalog->Maps.Num(); ++Index)
+	if (!Texture)
 	{
-		USPMapData* Map = Catalog->Maps[Index];
-		const TWeakObjectPtr<USPCatalogSubsystem> List = Catalog;
-		const TWeakObjectPtr<USPMapData> Item = Map;
-		MapButtons->AddSlot().FillWidth(1.f).Padding(Index ? 6 : 0, 0, 0, 0)
-		[
-			SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).HAlign(HAlign_Center).ContentPadding(FMargin(2, 6))
-			.IsEnabled(!Map->World.IsNull())
-			.ToolTipText(Map->World.IsNull() ? LOCTEXT("MapLater", "This map is still being built") : FText::GetEmpty())
-			.OnClicked_Lambda([List, Item] { List->SelectMap(Item.Get()); return FReply::Handled(); })
-			[
-				Label(Map->ShortName.ToUpper(), SPStyle::Bold(9), TAttribute<FSlateColor>::CreateLambda([List, Item]
-				{
-					return FSlateColor(List->SelectedMap == Item.Get() ? SPStyle::Amber : Item->World.IsNull() ? SPStyle::Quiet * 0.7f : SPStyle::Text);
-				}))
-			]
-		];
+		return SPStyle::Card();
 	}
-
-	return Panel(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Label(LOCTEXT("Next", "NEXT MATCH"), SPStyle::Bold(12), FSlateColor(SPStyle::Quiet))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8, 0, 0)[Label(LOCTEXT("Mode", "DEATHMATCH \u2022 FREE-FOR-ALL"), SPStyle::Bold(16))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 8)
-			[Label(LOCTEXT("Rules", "FALL INTO WATER = RESPAWN  |  MOST KILLS WINS"), SPStyle::Bold(10), FSlateColor(SPStyle::Amber))]
-		+ SVerticalBox::Slot().AutoHeight()[MapPicture(144)]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 8)[MapButtons]
-		+ SVerticalBox::Slot().AutoHeight()
-		[
-			SNew(SBox).HeightOverride(66)
-			[
-				SNew(SButton).ButtonStyle(&SPStyle::ActionButton()).HAlign(HAlign_Center).VAlign(VAlign_Center)
-				.IsEnabled_Lambda([this] { return CanStart(); })
-				.OnClicked(this, &SSPHomeScreen::Start)
-				[
-					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[Label(LOCTEXT("StartMatch", "START MATCH"), SPStyle::Bold(21, 10), FSlateColor(SPStyle::Ink))]
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0, -4, 0, 0)
-						[Label(TAttribute<FText>::CreateLambda([this] { return bStarting ? LOCTEXT("Loading", "LOADING") : LOCTEXT("Ready", "READY"); }), SPStyle::Bold(11), FSlateColor(SPStyle::Ink))]
-				]
-			]
-		]);
+	TUniquePtr<FPicture>& Picture = Pictures.FindOrAdd(Texture);
+	if (!Picture)
+	{
+		Picture = MakeUnique<FPicture>();
+		Picture->Texture.Reset(Texture);
+		Picture->Brush.SetResourceObject(Texture);
+		Picture->Brush.ImageSize = FVector2f(Texture->GetSizeX(), Texture->GetSizeY());
+	}
+	return &Picture->Brush;
 }
 
-TSharedRef<SWidget> SSPHomeScreen::MapPicture(float Height)
+const FSlateBrush* SSPHomeScreen::GetPicture(const TCHAR* Name) const
 {
-	return SNew(SBox).HeightOverride(Height)
-		[
-			SNew(SOverlay)
-			+ SOverlay::Slot()
-				[SNew(SScaleBox).Stretch(EStretch::ScaleToFill).Clipping(EWidgetClipping::ClipToBounds)[SNew(SImage).Image(this, &SSPHomeScreen::GetMapBrush)]]
-			+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(10, 6)
-			[
-				SNew(STextBlock).Font(SPStyle::Bold(14)).ColorAndOpacity(SPStyle::Text)
-				.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.8f))
-				.Text_Lambda([this] { return Catalog->SelectedMap ? Catalog->SelectedMap->DisplayName.ToUpper() : FText::GetEmpty(); })
-			]
-		];
+	return GetPicture(LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/Strikepoint/UI/Menu/%s.%s"), Name, Name)));
 }
 
 const FSlateBrush* SSPHomeScreen::GetMapBrush() const
 {
-	UTexture2D* Wanted = Catalog.IsValid() && Catalog->SelectedMap ? Catalog->SelectedMap->Thumbnail.LoadSynchronous() : nullptr;
-	if (!Wanted)
-	{
-		return SPStyle::Card();
-	}
-	if (MapTexture.Get() != Wanted)
-	{
-		MapTexture.Reset(Wanted);
-		MapBrush.SetResourceObject(Wanted);
-		MapBrush.ImageSize = FVector2f(Wanted->GetSizeX(), Wanted->GetSizeY());
-	}
-	return &MapBrush;
+	return GetPicture(Catalog.IsValid() && Catalog->SelectedMap ? Catalog->SelectedMap->Thumbnail.LoadSynchronous() : nullptr);
 }
 
-TSharedRef<SWidget> SSPHomeScreen::BuildSquad()
+// ------------------------------------------------------------------ top bar and footer
+
+void SSPHomeScreen::AddTopBar(SConstraintCanvas& Canvas)
 {
-	return Panel(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Label(LOCTEXT("Squad", "SQUAD (1 / 4)"), SPStyle::Bold(14))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 6, 0, 0)
-			[Paragraph(LOCTEXT("SquadLater", "Playing with friends comes with online play. Until then, five bots fill the match."), 12)]);
+	const TWeakObjectPtr<USPAccountSubsystem> Me = Account;
+	Put(Canvas, 30, 28, 60, 60, IconImage(TEXT("Emblem"), FSlateColor(SPStyle::Cyan)));
+	PutText(Canvas, 95, 47, Label(LOCTEXT("Logo1", "STRIKEPOINT:"), SPStyle::Bold(23.5f), FSlateColor(SPStyle::Cyan)));
+	PutText(Canvas, 95, 71, Label(LOCTEXT("Logo2", "TACTICAL ARENA"), SPStyle::Bold(18.1f), FSlateColor(SPStyle::Cyan)));
+	PutText(Canvas, 95, 91, Label(LOCTEXT("Season", "SEASON 01: FIRST STRIKE"), SPStyle::Regular(9.5f), FSlateColor(SPStyle::Quiet)));
+
+	AddTab(Canvas, 328, 65, LOCTEXT("TabHome", "HOME"), Home);
+	AddTab(Canvas, 398, 101, LOCTEXT("TabOps", "OPERATORS"), Operators);
+	AddTab(Canvas, 506, 89, LOCTEXT("TabWeapons", "WEAPONS"), Weapons);
+	AddTab(Canvas, 602, 62, LOCTEXT("TabMaps", "MAPS"), Maps);
+	AddTab(Canvas, 671, 110, LOCTEXT("TabPass", "BATTLE PASS"), BattlePass);
+	AddTab(Canvas, 788, 66, LOCTEXT("TabStore", "STORE"), Store);
+
+	// Player card
+	Put(Canvas, 885, 37, 228, 38,
+		SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).ToolTipText(LOCTEXT("SwitchPlayer", "Switch player"))
+		.OnClicked_Lambda([Me] { Me->SignOut(); return FReply::Handled(); })[SNullWidget::NullWidget]);
+	const TSharedRef<SWidget> Face = SNew(SImage).Image(GetPicture(TEXT("T_Home_Avatar")));
+	Face->SetVisibility(EVisibility::HitTestInvisible);
+	Put(Canvas, 886, 38, 36, 36, Face);
+	PutText(Canvas, 930, 48, Label(TAttribute<FText>::CreateLambda([Me]
+	{
+		return FText::Format(LOCTEXT("PlayerName", "[OP] {0}"), FText::FromString(Me->DisplayName.ToUpper()));
+	}), SPStyle::Bold(9.6f)));
+	PutText(Canvas, 930, 63, Label(TAttribute<FText>::CreateLambda([Me]
+	{
+		return FText::Format(LOCTEXT("Level", "LVL {0}"), Me->GetLevel());
+	}), SPStyle::Regular(9.5f), FSlateColor(SPStyle::Quiet)));
+	const TSharedRef<SWidget> Shield = IconImage(TEXT("Rank"), FSlateColor(SPStyle::Amber));
+	Shield->SetVisibility(EVisibility::HitTestInvisible);
+	Put(Canvas, 980, 57, 12, 12, Shield);
+	PutText(Canvas, 996, 63, Label(TAttribute<FText>::CreateLambda([Me] { return Me->GetRank(); }), SPStyle::SemiBold(9.7f), FSlateColor(SPStyle::Amber)));
+
+	const auto AddCoins = [&Canvas](float Y, const TAttribute<FText>& Count, const FLinearColor& Color)
+	{
+		PutText(Canvas, 1104, Y, SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0, 0, 4, 0)[SNew(SBox).WidthOverride(11).HeightOverride(11)[IconImage(TEXT("Coin"), FSlateColor(Color))]]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Label(Count, SPStyle::Bold(9.8f), FSlateColor(Color))], 1.f);
+	};
+	AddCoins(48, TAttribute<FText>::CreateLambda([Me] { return FText::AsNumber(Me->GetCredits()); }), SPStyle::Text);
+	AddCoins(63, FText::AsNumber(0), SPStyle::Amber);
+
+	AddSquareButton(Canvas, 1121, TEXT("Plus"), LOCTEXT("HintStore", "Store"), Store);
+	AddSquareButton(Canvas, 1165, TEXT("Mail"), LOCTEXT("HintInbox", "Messages"), Inbox);
+	AddSquareButton(Canvas, 1210, TEXT("Gear"), LOCTEXT("HintSettings", "Settings"), Settings);
 }
 
-TSharedRef<SWidget> SSPHomeScreen::BuildNews()
+void SSPHomeScreen::AddTab(SConstraintCanvas& Canvas, float X, float Width, const FText& Name, EPage Target)
+{
+	const auto IsHere = [this, Target] { return Current == Target; };
+	const TSharedRef<SWidget> Lit = SNew(SImage).Image(SPStyle::White())
+		.ColorAndOpacity_Lambda([IsHere] { return FSlateColor(FLinearColor(0.5f, 0.6f, 0.65f, IsHere() ? 0.22f : 0.f)); });
+	Lit->SetVisibility(EVisibility::HitTestInvisible);
+	Put(Canvas, X, 37, Width, 37, Lit);
+	Put(Canvas, X, 73, Width, 2, SNew(SImage).Image(SPStyle::White())
+		.ColorAndOpacity_Lambda([IsHere] { return FSlateColor(IsHere() ? FLinearColor::White : FLinearColor::Transparent); }));
+	Put(Canvas, X, 37, Width, 36,
+		SNew(SButton).ButtonStyle(&SPStyle::TabButton()).HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(0))
+		.OnClicked_Lambda([this, Target] { Go(Target); return FReply::Handled(); })
+		[
+			Label(Name, SPStyle::Bold(12.2f), TAttribute<FSlateColor>::CreateLambda([IsHere] { return FSlateColor(IsHere() ? FLinearColor::White : SPStyle::Text * 0.72f); }))
+		]);
+}
+
+void SSPHomeScreen::AddSquareButton(SConstraintCanvas& Canvas, float X, const FString& Icon, const FText& Hint, EPage Target)
+{
+	Put(Canvas, X, 37, 36, 38,
+		SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(0)).ToolTipText(Hint)
+		.OnClicked_Lambda([this, Target] { Go(Target); return FReply::Handled(); })
+		[SNew(SBox).WidthOverride(20).HeightOverride(20)[IconImage(Icon)]]);
+}
+
+void SSPHomeScreen::AddFooter(SConstraintCanvas& Canvas)
+{
+	const TWeakObjectPtr<USPAccountSubsystem> Me = Account;
+	Put(Canvas, 33, 680, 282, 26, Panel(SNullWidget::NullWidget, FMargin(0)));
+	Put(Canvas, 42, 686, 15, 15, IconImage(TEXT("Chat")));
+	PutText(Canvas, 63, 693, SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth()[Label(TAttribute<FText>::CreateLambda([Me]
+		{
+			return FText::Format(LOCTEXT("ChatName", "[SQUAD] {0}"), FText::FromString(Me->DisplayName));
+		}), SPStyle::Regular(9.4f), FSlateColor(SPStyle::Green))]
+		+ SHorizontalBox::Slot().AutoWidth()[Label(LOCTEXT("ChatText", ": Ready up!"), SPStyle::Regular(9.4f))]);
+
+	PutText(Canvas, 1246, 693, SNew(SHorizontalBox)
+		.Visibility_Lambda([] { return GetDefault<USPSettings>()->SeasonEnd > FDateTime::UtcNow() ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+		+ SHorizontalBox::Slot().AutoWidth()[Label(LOCTEXT("SeasonEnds", "SEASON 1 ENDS IN: "), SPStyle::SemiBold(10.8f), FSlateColor(SPStyle::Text * 0.7f))]
+		+ SHorizontalBox::Slot().AutoWidth()[Label(TAttribute<FText>::CreateLambda([]
+		{
+			const FTimespan Left = GetDefault<USPSettings>()->SeasonEnd - FDateTime::UtcNow();
+			return FText::FromString(FString::Printf(TEXT("%02dD %02dH %02dM"), Left.GetDays(), Left.GetHours(), Left.GetMinutes()));
+		}), SPStyle::Bold(10.8f))], 1.f);
+}
+
+// ------------------------------------------------------------------ left column
+
+void SSPHomeScreen::AddSections(SConstraintCanvas& Canvas)
+{
+	// PLAY: the picture carries 14 px of glow on every side
+	Put(Canvas, 19, 134, 311, 120, SNew(SImage).Image(GetPicture(TEXT("T_Button_Play"))));
+	Put(Canvas, 33, 148, 283, 92, SNew(SButton).ButtonStyle(&SPStyle::ClearButton())
+		.IsEnabled_Lambda([this] { return CanStart(); }).OnClicked(this, &SSPHomeScreen::Start)[SNullWidget::NullWidget]);
+	PutText(Canvas, 174, 185, Label(LOCTEXT("Play", "PLAY"), SPStyle::Bold(27), FSlateColor(SPStyle::Ink)), 0.5f);
+	PutText(Canvas, 174, 212, Label(LOCTEXT("PlayDetail", "MATCHMAKING"), SPStyle::Bold(13.9f), FSlateColor(SPStyle::Ink)), 0.5f);
+
+	struct FSection
+	{
+		const TCHAR* Icon;
+		FText Name;
+		TAttribute<FText> Detail;
+		EPage Target;
+	};
+	const TWeakObjectPtr<USPCatalogSubsystem> List = Catalog;
+	const TWeakObjectPtr<USPAccountSubsystem> Me = Account;
+	const FSection Sections[] = {
+		{ TEXT("Operators"), LOCTEXT("Operators", "OPERATORS"), TAttribute<FText>::CreateLambda([List]
+			{
+				return FText::Format(LOCTEXT("OperatorCount", "({0}/6 UNLOCKED)"), List->Operators.Num());
+			}), Operators },
+		{ TEXT("Loadout"), LOCTEXT("Loadout", "LOADOUT"), LOCTEXT("LoadoutDetail", "(WEAPONS & GEAR)"), Weapons },
+		{ TEXT("Map"), LOCTEXT("MapSelection", "MAP SELECTION"), FText::GetEmpty(), Maps },
+		{ TEXT("BattlePass"), LOCTEXT("Pass", "BATTLE PASS"), TAttribute<FText>::CreateLambda([Me] { return FText::Format(LOCTEXT("PassLevel", "(LVL {0})"), Me->GetLevel()); }), BattlePass },
+		{ TEXT("Leaderboards"), LOCTEXT("Boards", "LEADERBOARDS"), FText::GetEmpty(), Leaderboards },
+		{ TEXT("Store"), LOCTEXT("StoreSection", "STORE"), FText::GetEmpty(), Store } };
+
+	float Y = 250.f;
+	for (const FSection& Section : Sections)
+	{
+		const EPage Target = Section.Target;
+		Put(Canvas, 33, Y, 282, 41,
+			SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).VAlign(VAlign_Center).ContentPadding(FMargin(13, 0, 12, 0))
+			.OnClicked_Lambda([this, Target] { Go(Target); return FReply::Handled(); })
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(25).HeightOverride(25)[IconImage(Section.Icon)]]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).Padding(11, 0, 0, 0)[Label(Section.Name, SPStyle::Bold(14.1f))]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Label(Section.Detail, SPStyle::Regular(10.8f), FSlateColor(SPStyle::Quiet))]
+			]);
+		Y += 48.25f;
+	}
+
+	// News
+	Put(Canvas, 33, 549, 282, 87, Panel(SNew(SImage).Image(GetPicture(TEXT("T_Home_News"))), FMargin(1)));
+	Put(Canvas, 34, 550, 46, 21, Block(SPStyle::Header));
+	PutText(Canvas, 41, 561, Label(LOCTEXT("News", "NEWS"), SPStyle::Bold(10.3f)));
+	PutText(Canvas, 45, 588, Label(LOCTEXT("News1", "SEASON EVENT: CARGO SHIP ARENA LIVE!"), SPStyle::Bold(10.5f)));
+	PutText(Canvas, 45, 605, Label(LOCTEXT("News2", "WATER HAZARD: FALL IN WATER = RESPAWN"), SPStyle::Regular(9.3f)));
+	PutText(Canvas, 45, 619, Label(LOCTEXT("News3", "OBJECTIVE: MOST KILLS WINS"), SPStyle::Regular(9.3f)));
+}
+
+// ------------------------------------------------------------------ match card and squad
+
+void SSPHomeScreen::AddMatchCard(SConstraintCanvas& Canvas)
+{
+	Put(Canvas, 335, 150, 304, 382, Panel(SNullWidget::NullWidget, FMargin(0)));
+	Put(Canvas, 336, 151, 302, 32, Block(SPStyle::Header));
+	PutCorners(Canvas, 335, 150, 304, 382);
+	PutText(Canvas, 352, 167, Label(LOCTEXT("Current", "CURRENT MATCHMAKING"), SPStyle::SemiBold(11), FSlateColor(SPStyle::Text * 0.62f)));
+	PutText(Canvas, 352, 205, Label(LOCTEXT("Mode", "DEATHMATCH \u2022 FREE-FOR-ALL"), SPStyle::Bold(16.8f)));
+
+	Put(Canvas, 352, 222, 271, 19,
+		SNew(SBorder).BorderImage(SPStyle::Card()).BorderBackgroundColor(FLinearColor(3.f, 2.f, 1.f)).HAlign(HAlign_Center).VAlign(VAlign_Center).Padding(0)
+		[Label(LOCTEXT("Rules", "FALL INTO WATER = RESPAWN  |  MOST KILLS WINS"), SPStyle::SemiBold(9.5f), FSlateColor(SPStyle::Amber))]);
+
+	Put(Canvas, 352, 255, 271, 143, MapPicture());
+	Put(Canvas, 352, 407, 132, 26, MapButton(0));
+	Put(Canvas, 491, 407, 132, 26, MapButton(1));
+
+	// START MATCH: 12 px of glow on every side
+	Put(Canvas, 340, 438, 295, 90, SNew(SImage).Image(GetPicture(TEXT("T_Button_Start"))));
+	Put(Canvas, 352, 450, 271, 66, SNew(SButton).ButtonStyle(&SPStyle::ClearButton())
+		.IsEnabled_Lambda([this] { return CanStart(); }).OnClicked(this, &SSPHomeScreen::Start)[SNullWidget::NullWidget]);
+	PutText(Canvas, 487, 475, Label(LOCTEXT("StartMatch", "START MATCH"), SPStyle::Bold(20.8f), FSlateColor(SPStyle::Ink)), 0.5f);
+
+	// Both states are always there, as on the sheet. The current one is solid, the other one faint.
+	const auto State = [this](const TCHAR* Icon, const FText& Name, bool bWhenStarting) -> TSharedRef<SWidget>
+	{
+		const TAttribute<FSlateColor> Color = TAttribute<FSlateColor>::CreateLambda([this, bWhenStarting]
+		{
+			return FSlateColor(SPStyle::Ink.CopyWithNewOpacity(bStarting == bWhenStarting ? 1.f : 0.45f));
+		});
+		return SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(12).HeightOverride(12)[IconImage(Icon, Color)]]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(5, 0, 0, 0)[Label(Name, SPStyle::SemiBold(9.6f), Color)];
+	};
+	PutText(Canvas, 487, 497, SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth()[State(TEXT("Clock"), LOCTEXT("Searching", "SEARCHING"), true)]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(15, 0, 0, 0)[State(TEXT("Target"), LOCTEXT("Ready", "READY"), false)], 0.5f);
+}
+
+TSharedRef<SWidget> SSPHomeScreen::MapPicture()
 {
 	return Panel(
-		SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[Label(LOCTEXT("News", "NEWS"), SPStyle::Bold(12), FSlateColor(SPStyle::Quiet))]
-		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4, 0, 0)[Label(LOCTEXT("NewsTitle", "CARGO SHIP ARENA IS OPEN"), SPStyle::Bold(13))]
-		+ SVerticalBox::Slot().AutoHeight()[Paragraph(LOCTEXT("NewsText", "Shoot someone just before they fall in and the kill is yours."), 12)]);
+		SNew(SOverlay)
+		+ SOverlay::Slot()
+			[SNew(SScaleBox).Stretch(EStretch::ScaleToFill).Clipping(EWidgetClipping::ClipToBounds)[SNew(SImage).Image(this, &SSPHomeScreen::GetMapBrush)]]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Top).Padding(7)
+		[
+			SNew(SBorder).BorderImage(SPStyle::White()).BorderBackgroundColor(FLinearColor(0.02f, 0.035f, 0.045f, 0.8f)).Padding(FMargin(6, 1))
+			[Label(LOCTEXT("Selector", "MAP SELECTOR"), SPStyle::Bold(9.7f))]
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Bottom).Padding(8, 4)
+		[
+			SNew(STextBlock).Font(SPStyle::Bold(10.9f)).ColorAndOpacity(FLinearColor::White)
+			.ShadowOffset(FVector2D(1, 1)).ShadowColorAndOpacity(FLinearColor(0, 0, 0, 0.8f))
+			.Text_Lambda([this] { return Catalog->SelectedMap ? Catalog->SelectedMap->DisplayName.ToUpper() : FText::GetEmpty(); })
+		], FMargin(1));
+}
+
+USPMapData* SSPHomeScreen::GetOtherMap(int32 Place) const
+{
+	for (USPMapData* Map : Catalog->Maps)
+	{
+		if (Map != Catalog->SelectedMap && Place-- == 0)
+		{
+			return Map;
+		}
+	}
+	return nullptr;
+}
+
+TSharedRef<SWidget> SSPHomeScreen::MapButton(int32 Place)
+{
+	return SNew(SButton).ButtonStyle(Place == 0 ? &SPStyle::SelectedButton() : &SPStyle::MenuButton())
+		.HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(0))
+		.OnClicked_Lambda([this, Place]
+		{
+			// A map that is still being built opens the map page, which says so
+			USPMapData* Map = GetOtherMap(Place);
+			Map && !Map->World.IsNull() ? Catalog->SelectMap(Map) : Go(Maps);
+			return FReply::Handled();
+		})
+		[
+			Label(TAttribute<FText>::CreateLambda([this, Place]
+			{
+				const USPMapData* Map = GetOtherMap(Place);
+				return Map ? Map->ShortName.ToUpper() : FText::GetEmpty();
+			}), SPStyle::Bold(10.8f))
+		];
+}
+
+void SSPHomeScreen::AddSquad(SConstraintCanvas& Canvas)
+{
+	Put(Canvas, 335, 549, 304, 87, Panel(SNullWidget::NullWidget, FMargin(0)));
+	PutCorners(Canvas, 335, 549, 304, 87);
+	PutText(Canvas, 352, 568, SNew(SHorizontalBox)
+		+ SHorizontalBox::Slot().AutoWidth()[Label(LOCTEXT("Squad", "SQUAD"), SPStyle::Bold(10.8f))]
+		+ SHorizontalBox::Slot().AutoWidth().Padding(4, 0, 0, 0)[Label(LOCTEXT("SquadSize", "(1 / 4)"), SPStyle::Regular(10.8f), FSlateColor(SPStyle::Text * 0.7f))]);
+	const auto Invite = [this] { Go(Friends); return FReply::Handled(); };
+	for (const float X : { 352.f, 394.f, 436.f })
+	{
+		Put(Canvas, X, 586, 36, 36,
+			SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(0)).OnClicked_Lambda(Invite)
+			[SNew(SBox).WidthOverride(20).HeightOverride(20)[IconImage(TEXT("Plus"), FSlateColor(SPStyle::Quiet))]]);
+	}
+	Put(Canvas, 479, 586, 144, 36,
+		SNew(SButton).ButtonStyle(&SPStyle::SelectedButton()).HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(0)).OnClicked_Lambda(Invite)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(20).HeightOverride(20)[IconImage(TEXT("Invite"))]]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)[Label(LOCTEXT("InviteFriends", "INVITE FRIENDS"), SPStyle::Bold(10.9f))]
+		]);
 }
 
 // ------------------------------------------------------------------ other pages
 
 TSharedRef<SWidget> SSPHomeScreen::Page(const FText& Title, const TSharedRef<SWidget>& Content)
 {
-	return SNew(SBox).WidthOverride(LeftWidth + Gap + CardWidth).HAlign(HAlign_Left)
+	const TSharedRef<SConstraintCanvas> Canvas = SNew(SConstraintCanvas);
+	Put(*Canvas, 33, 150, 606, 486, Panel(
+		SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Label(Title, SPStyle::Bold(24))]
+		+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[Content]]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 14, 0, 0)
 		[
-			SNew(SBox).WidthOverride(LeftWidth + Gap + CardWidth)
-			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight().Padding(0, 0, 0, 12)[Label(Title, SPStyle::Bold(26))]
-				+ SVerticalBox::Slot().FillHeight(1.f)[SNew(SScrollBox) + SScrollBox::Slot()[Content]]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0, 14, 0, 0)
-				[
-					SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).ContentPadding(FMargin(20, 8))
-					.OnClicked_Lambda([this] { Go(Home); return FReply::Handled(); })
-					[Label(LOCTEXT("Back", "BACK"), SPStyle::Bold(13))]
-				]
-			]
-		];
+			SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).ContentPadding(FMargin(20, 6))
+			.OnClicked_Lambda([this] { Go(Home); return FReply::Handled(); })
+			[Label(LOCTEXT("Back", "BACK"), SPStyle::Bold(13))]
+		], FMargin(22, 16)));
+	PutCorners(*Canvas, 33, 150, 606, 486);
+	return Canvas;
 }
 
 TSharedRef<SWidget> SSPHomeScreen::ChoiceCard(const USPDefinition* Item, const FText& Detail, TFunction<bool()> IsChosen, TFunction<void()> Choose)
@@ -453,7 +545,7 @@ TSharedRef<SWidget> SSPHomeScreen::BuildWeapons()
 TSharedRef<SWidget> SSPHomeScreen::BuildMaps()
 {
 	const TSharedRef<SVerticalBox> List = SNew(SVerticalBox);
-	List->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[MapPicture(220)];
+	List->AddSlot().AutoHeight().Padding(0, 0, 0, 12)[SNew(SBox).HeightOverride(230)[MapPicture()]];
 	const TWeakObjectPtr<USPCatalogSubsystem> Choices = Catalog;
 	for (USPMapData* Map : Catalog->Maps)
 	{
@@ -476,7 +568,7 @@ TSharedRef<SWidget> SSPHomeScreen::BuildRecord()
 			+ SHorizontalBox::Slot().AutoWidth()[Label(TAttribute<FText>::CreateLambda(Value), SPStyle::Bold(18))];
 	};
 	const TWeakObjectPtr<USPAccountSubsystem> Me = Account;
-	return Page(LOCTEXT("RecordTitle", "YOUR RECORD"), Panel(
+	return Page(LOCTEXT("RecordTitle", "LEADERBOARDS"), Panel(
 		SNew(SVerticalBox)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)[Line(LOCTEXT("Matches", "Matches"), [Me] { return FText::AsNumber(Me->Matches); })]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0, 4)[Line(LOCTEXT("Wins", "Wins"), [Me] { return FText::AsNumber(Me->Wins); })]
@@ -502,9 +594,9 @@ TSharedRef<SWidget> SSPHomeScreen::BuildSettings()
 		]));
 }
 
-TSharedRef<SWidget> SSPHomeScreen::BuildLater(const FText& Text)
+TSharedRef<SWidget> SSPHomeScreen::BuildNote(const FText& Title, const FText& Text)
 {
-	return Page(LOCTEXT("LaterTitle", "NOT YET"), Panel(Paragraph(Text, 16, SPStyle::Text)));
+	return Page(Title, Paragraph(Text, 16, SPStyle::Text));
 }
 
 // ------------------------------------------------------------------ sign-in

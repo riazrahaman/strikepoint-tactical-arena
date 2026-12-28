@@ -7,20 +7,26 @@
 
 namespace SPStyle
 {
-	inline const FLinearColor Panel(0.012f, 0.018f, 0.024f, 0.78f);
-	inline const FLinearColor Solid(0.010f, 0.016f, 0.021f, 0.95f);
-	inline const FLinearColor Line(0.09f, 0.13f, 0.155f, 0.9f);
-	inline const FLinearColor Text(0.88f, 0.91f, 0.92f);
-	inline const FLinearColor Quiet(0.36f, 0.43f, 0.46f);
-	inline const FLinearColor Amber(1.f, 0.50f, 0.07f);
-	inline const FLinearColor Cyan(0.22f, 0.76f, 0.84f);
+	// Linear values of the colours on the menu sheet
+	inline const FLinearColor Panel(0.011f, 0.0185f, 0.0242f, 0.84f);
+	inline const FLinearColor Header(0.034f, 0.050f, 0.061f, 0.9f);
+	inline const FLinearColor Line(0.061f, 0.093f, 0.112f, 1.f);
+	inline const FLinearColor Text(0.78f, 0.83f, 0.855f);
+	inline const FLinearColor Quiet(0.35f, 0.40f, 0.43f);
+	inline const FLinearColor Amber(0.855f, 0.485f, 0.102f);
+	inline const FLinearColor Cyan(0.515f, 0.775f, 0.807f);
+	inline const FLinearColor Green(0.209f, 0.515f, 0.089f);
 	inline const FLinearColor Red(0.9f, 0.12f, 0.07f);
-	inline const FLinearColor Ink(0.035f, 0.02f, 0.004f);        // text on amber
+	inline const FLinearColor Ink(0.0685f, 0.030f, 0.0045f);     // text on amber
 
-	FSlateFontInfo Regular(int32 Size);
+	FSlateFontInfo Regular(float Size);
+	FSlateFontInfo SemiBold(float Size);
 
 	/** Tracking is in 1/1000 em. */
-	FSlateFontInfo Bold(int32 Size, int32 Tracking = 0);
+	FSlateFontInfo Bold(float Size, int32 Tracking = 0);
+
+	/** A white icon from Content/Strikepoint/UI/Icons, by file name. */
+	const FSlateBrush* Icon(const FString& Name);
 
 	const FSlateBrush* White();
 
@@ -31,5 +37,6 @@ namespace SPStyle
 	const FButtonStyle& SelectedButton();       // same, lit border
 	const FButtonStyle& ActionButton();         // amber
 	const FButtonStyle& TabButton();            // text only
+	const FButtonStyle& ClearButton();          // invisible, lights up over a picture
 	const FSliderStyle& Slider();
 }
