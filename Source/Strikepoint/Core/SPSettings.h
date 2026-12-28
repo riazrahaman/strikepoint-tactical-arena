@@ -30,9 +30,6 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Characters")
 	TSoftObjectPtr<USkeletalMesh> FallbackBody;
 
-	UPROPERTY(Config, EditAnywhere, Category = "Characters")
-	TSoftClassPtr<UAnimInstance> BodyAnimClass;
-
 	/** Bone or socket on the body that holds the weapon others see. */
 	UPROPERTY(Config, EditAnywhere, Category = "Characters")
 	FName HandSocket = TEXT("hand_r");

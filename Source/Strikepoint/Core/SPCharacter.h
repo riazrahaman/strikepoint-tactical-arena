@@ -1,4 +1,4 @@
-// The body every player and bot uses: health, movement, first-person view, death and falling in.
+// The body every player and bot uses: health, movement, the camera over the shoulder, death and falling in.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -7,7 +7,8 @@
 
 class UCameraComponent;
 class USkeletalMeshComponent;
-class UStaticMeshComponent;
+class USPBodyAnim;
+class USpringArmComponent;
 class USPWeaponComponent;
 class USPWeaponData;
 
@@ -47,11 +48,18 @@ public:
 
 	FTransform GetMuzzle() const;
 
+	/** Where a shot starts and where it is meant to land: from the eyes to whatever is under the crosshair. */
+	void GetAim(FVector& Eyes, FVector& Target) const;
+
+	/** True if something close to the body stops the shot before it gets to the crosshair. */
+	bool IsAimBlocked(FVector& Obstacle) const;
+
+	USPBodyAnim* GetBodyAnim() const;
+
 	virtual void Tick(float DeltaTime) override;
 	virtual void PossessedBy(AController* NewController) override;
 	virtual void OnRep_PlayerState() override;
 	virtual void FellOutOfWorld(const UDamageType& DamageType) override;
-	virtual FVector GetPawnViewLocation() const override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
@@ -62,9 +70,13 @@ private:
 	void ShowWeapon();
 	void Collapse(const FVector& Push);
 	void UpdateFootsteps(float DeltaTime);
+	void UpdateCamera(float DeltaTime);
 
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastDie(FVector_NetQuantizeNormal Push);
+
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastFlinch(bool bFromBehind);
 
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastSplash();
@@ -72,18 +84,13 @@ private:
 	UFUNCTION(Server, Reliable)
 	void ServerSetSprinting(bool bSprint);
 
+	/** Holds the camera behind the shoulder and pulls it in at walls. */
+	UPROPERTY(VisibleAnywhere, Category = "View")
+	TObjectPtr<USpringArmComponent> Boom;
+
 	UPROPERTY(VisibleAnywhere, Category = "View")
 	TObjectPtr<UCameraComponent> Camera;
 
-	/** Seen only by the owner. */
-	UPROPERTY(VisibleAnywhere, Category = "View")
-	TObjectPtr<USkeletalMeshComponent> HeldWeapon;
-
-	/** Hands on that weapon. Moves with it. */
-	UPROPERTY(VisibleAnywhere, Category = "View")
-	TObjectPtr<UStaticMeshComponent> Arms;
-
-	/** Seen only by everyone else. */
 	UPROPERTY(VisibleAnywhere, Category = "View")
 	TObjectPtr<USkeletalMeshComponent> BodyWeapon;
 
@@ -95,6 +102,6 @@ private:
 	double ProtectedUntil = 0.0;
 	double LastHurtTime = -1000.0;
 	float StepDistance = 0.f;
-	float SwayTime = 0.f;
+	float CameraHeight = 160.f;         // above the feet
 	TWeakObjectPtr<AController> LastAttacker;
 };

@@ -63,10 +63,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Operator", meta = (AssetBundles = "Menu,Match"))
 	TSoftObjectPtr<USkeletalMesh> BodyMesh;
 
-	/** Arms the owning player sees. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Operator", meta = (AssetBundles = "Match"))
-	TSoftObjectPtr<USkeletalMesh> FirstPersonMesh;
-
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Operator")
 	TArray<FSPGearPiece> Gear;
 
@@ -123,10 +119,6 @@ public:
 	/** Expected sockets: Muzzle, LeftHandIK, OpticMount, ShellEject. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assets", meta = (AssetBundles = "Menu,Match"))
 	TSoftObjectPtr<USkeletalMesh> Mesh;
-
-	/** Hands and sleeves around this weapon, seen by its owner only. Same origin as Mesh. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assets", meta = (AssetBundles = "Match"))
-	TSoftObjectPtr<UStaticMesh> FirstPersonArms;
 
 	/** Pose set for holding, aiming and reloading this weapon. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assets", meta = (AssetBundles = "Match"))

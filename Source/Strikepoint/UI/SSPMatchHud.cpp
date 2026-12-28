@@ -363,6 +363,16 @@ int32 SSPMatchHud::OnPaint(const FPaintArgs& Args, const FGeometry& Geometry, co
 		Line(Centre + Direction * Gap, Centre + Direction * (Gap + 8), FLinearColor(1, 1, 1, 0.85f * Fade), 2.f);
 	}
 
+	// Close cover can stop a shot that the camera sees past. A red cross marks where it would land.
+	FVector Obstacle;
+	FVector2D Spot;
+	if (Fighter->IsAimBlocked(Obstacle) && Player->ProjectWorldLocationToScreen(Obstacle, Spot, true))
+	{
+		Spot = FVector2D(Geometry.AbsoluteToLocal(Geometry.GetAbsolutePosition() + Spot));
+		Line(Spot + FVector2D(-6, -6), Spot + FVector2D(6, 6), SPStyle::Red, 2.f);
+		Line(Spot + FVector2D(-6, 6), Spot + FVector2D(6, -6), SPStyle::Red, 2.f);
+	}
+
 	const float HitAge = Since(Player->LastHitTime);
 	if (HitAge < 0.25f)
 	{

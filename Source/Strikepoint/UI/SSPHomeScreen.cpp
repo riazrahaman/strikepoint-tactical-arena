@@ -63,7 +63,7 @@ namespace
 			[
 				SNew(SBox).HeightOverride(4)
 				[
-					SNew(SProgressBar).BackgroundImage(SPStyle::White()).FillImage(SPStyle::White())
+					SNew(SProgressBar).BackgroundImage(SPStyle::Card()).FillImage(SPStyle::White())
 					.BorderPadding(FVector2D::ZeroVector).Percent(FMath::Clamp(Share, 0.f, 1.f)).FillColorAndOpacity(SPStyle::Cyan)
 				]
 			];
@@ -175,7 +175,7 @@ const FSlateBrush* SSPHomeScreen::GetPicture(UTexture2D* Texture) const
 		Picture = MakeUnique<FPicture>();
 		Picture->Texture.Reset(Texture);
 		Picture->Brush.SetResourceObject(Texture);
-		Picture->Brush.ImageSize = FVector2f(Texture->GetSizeX(), Texture->GetSizeY());
+		Picture->Brush.ImageSize = FVector2f(Texture->GetImportedSize());      // right even while the editor still builds the texture
 	}
 	return &Picture->Brush;
 }
