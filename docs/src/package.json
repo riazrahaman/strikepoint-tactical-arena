@@ -1,9 +1,0 @@
-{
-  "name": "strikepoint-site",
-  "private": true,
-  "scripts": {
-    "build": "esbuild ship.js --bundle --minify --format=esm --target=es2020 --outfile=../assets/ship.js"
-  },
-  "dependencies": { "three": "0.180.0" },
-  "devDependencies": { "esbuild": "0.25.10" }
-}
