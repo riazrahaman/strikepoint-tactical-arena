@@ -9,12 +9,12 @@ async function findDownload() {
     const file = release.assets.find((a) => /\.(zip|exe|msi)$/i.test(a.name) && a.state === 'uploaded');
     if (!file) continue;
     const size = file.size > 1e9 ? `${(file.size / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(file.size / 1e6))} MB`;
-    for (const box of document.querySelectorAll('.get')) {
-      const link = box.querySelector('.btn');
+    for (const link of document.querySelectorAll('.win')) {
       link.href = file.browser_download_url;
-      link.querySelector('span').textContent = 'Download for Windows';
-      box.querySelector('p').textContent =
-        `${release.name || release.tag_name}, ${size}.${release.prerelease ? ' This is an early test version.' : ''}`;
+      link.textContent = 'Download for Windows';
+    }
+    for (const note of document.querySelectorAll('.win-note')) {
+      note.textContent = `Windows: ${release.name || release.tag_name}, ${size}${release.prerelease ? ', an early test version' : ''}.`;
     }
     return;
   }

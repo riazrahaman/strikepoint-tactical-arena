@@ -1,9 +1,10 @@
 """Render the website's weapon pictures from SourceArt/Weapons/Weapons.blend.
 
 Run from the repository root, with Blender's Python module and Pillow installed:
-    python docs/tools/render_weapons.py
+    python docs/tools/render_weapons.py            # or name some: m4a1 dmr mp9 lmg sniper shotgun
 """
 import os
+import sys
 import tempfile
 
 import bpy
@@ -98,7 +99,13 @@ worn("MI_GunMetal", (0.030, 0.031, 0.033), 0.36, 0.75, 0.10, (0.34, 0.33, 0.31))
 worn("MI_GunPolymer", (0.017, 0.018, 0.019), 0.55, 0.0, 0.55, (0.060, 0.060, 0.058))
 worn("MI_GunRubber", (0.012, 0.012, 0.012), 0.75, 0.0, 0.40, (0.030, 0.030, 0.030))
 
-GUNS = {"SK_W01_M4A1": "m4a1", "SK_W06_Shotgun": "shotgun"}
+worn("MI_GunTan", (0.300, 0.205, 0.115), 0.52, 0.0, 0.30, (0.42, 0.36, 0.28))
+worn("MI_GunGreen", (0.062, 0.072, 0.036), 0.55, 0.0, 0.30, (0.20, 0.20, 0.17))
+
+GUNS = {"SK_W01_M4A1": "m4a1", "SK_W02_DMR762": "dmr", "SK_W03_MP9C": "mp9", "SK_W04_LMG249": "lmg",
+        "SK_W05_Sniper338": "sniper", "SK_W06_Shotgun": "shotgun"}
+if sys.argv[1:]:
+    GUNS = {name: slug for name, slug in GUNS.items() if slug in sys.argv[1:]}
 meshes = {name: [o for o in bpy.data.collections[name].all_objects if o.type == "MESH"] for name in GUNS}
 bpy.context.view_layer.update()
 
@@ -114,7 +121,7 @@ for name, slug in GUNS.items():
     low = Vector(min(c[i] for c in corners) for i in range(3))
     high = Vector(max(c[i] for c in corners) for i in range(3))
     center = (low + high) / 2
-    camera.location = center + Vector((0.55, -2.35, 0.42))
+    camera.location = center + Vector((0.55, -2.35, 0.42)) * max(1, (high.x - low.x) / 0.89)
     aim(camera, center)
     path = os.path.join(tempfile.gettempdir(), slug + ".png")
     scene.render.filepath = path
