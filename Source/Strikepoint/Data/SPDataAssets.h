@@ -8,6 +8,7 @@
 #include "SPDataAssets.generated.h"
 
 class UAnimInstance;
+class UMaterialInterface;
 class UNiagaraSystem;
 class USkeletalMesh;
 class USoundBase;
@@ -49,6 +50,31 @@ public:
 #endif
 };
 
+/** One look of an operator: other cloth and paint on the same body. */
+USTRUCT(BlueprintType)
+struct FSPOperatorSkin
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skin")
+	FText Name;
+
+	/** Cloth and gear colour, for the button that picks this skin. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skin")
+	FLinearColor ClothColor = FLinearColor::Gray;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skin")
+	FLinearColor GearColor = FLinearColor::Gray;
+
+	/** By material slot name. Slots that are not listed keep the material on the body. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skin")
+	TMap<FName, TSoftObjectPtr<UMaterialInterface>> Materials;
+
+	/** The operator on the home screen in this skin, on a clear background. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Skin")
+	TSoftObjectPtr<UTexture2D> Picture;
+};
+
 /** Operators are cosmetic: every one has the same health, speed and hitbox. */
 UCLASS()
 class STRIKEPOINT_API USPOperatorData : public USPDefinition
@@ -63,12 +89,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Operator", meta = (AssetBundles = "Menu,Match"))
 	TSoftObjectPtr<USkeletalMesh> BodyMesh;
 
-	/** Arms the owning player sees. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Operator", meta = (AssetBundles = "Match"))
-	TSoftObjectPtr<USkeletalMesh> FirstPersonMesh;
-
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Operator")
 	TArray<FSPGearPiece> Gear;
+
+	/** The first one is worn until the player picks another. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Operator")
+	TArray<FSPOperatorSkin> Skins;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Operator", meta = (AllowedTypes = "SPWeapon"))
 	FPrimaryAssetId DefaultPrimary;
@@ -124,10 +150,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assets", meta = (AssetBundles = "Menu,Match"))
 	TSoftObjectPtr<USkeletalMesh> Mesh;
 
-	/** Hands and sleeves around this weapon, seen by its owner only. Same origin as Mesh. */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assets", meta = (AssetBundles = "Match"))
-	TSoftObjectPtr<UStaticMesh> FirstPersonArms;
-
 	/** Pose set for holding, aiming and reloading this weapon. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Assets", meta = (AssetBundles = "Match"))
 	TSoftClassPtr<UAnimInstance> AnimLayer;
@@ -174,6 +196,10 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map", meta = (AssetBundles = "Match"))
 	TSoftObjectPtr<USoundBase> AmbientLoop;
+
+	/** Empty: the one in the project settings. */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Map", meta = (AssetBundles = "Match"))
+	TSoftObjectPtr<USoundBase> FootstepSound;
 
 	virtual FPrimaryAssetId GetPrimaryAssetId() const override;
 

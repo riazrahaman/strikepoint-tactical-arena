@@ -35,6 +35,7 @@ void ASPPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLi
 	DOREPLIFETIME(ASPPlayerState, Deaths);
 	DOREPLIFETIME(ASPPlayerState, ScoreTime);
 	DOREPLIFETIME(ASPPlayerState, Operator);
+	DOREPLIFETIME(ASPPlayerState, Skin);
 	DOREPLIFETIME(ASPPlayerState, Primary);
 	DOREPLIFETIME(ASPPlayerState, Secondary);
 }

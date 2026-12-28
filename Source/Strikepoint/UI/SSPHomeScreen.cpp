@@ -63,7 +63,7 @@ namespace
 			[
 				SNew(SBox).HeightOverride(4)
 				[
-					SNew(SProgressBar).BackgroundImage(SPStyle::White()).FillImage(SPStyle::White())
+					SNew(SProgressBar).BackgroundImage(SPStyle::Card()).FillImage(SPStyle::White())
 					.BorderPadding(FVector2D::ZeroVector).Percent(FMath::Clamp(Share, 0.f, 1.f)).FillColorAndOpacity(SPStyle::Cyan)
 				]
 			];
@@ -131,11 +131,17 @@ void SSPHomeScreen::Construct(const FArguments& Args)
 	const TSharedRef<SConstraintCanvas> Frame = SNew(SConstraintCanvas);
 	AddTopBar(*Frame);
 	AddFooter(*Frame);
+	AddWardrobe(*Frame);
+
+	// The figure is part of the scene, so it grows with the backdrop and not with the menu
+	const TSharedRef<SConstraintCanvas> Scene = SNew(SConstraintCanvas);
+	Put(*Scene, 0, 0, SheetWidth, SheetHeight, SNew(SImage).Image(GetPicture(TEXT("T_Home_Backdrop"))));
+	Put(*Scene, 668, 80, 560, 640, SNew(SImage).Image(this, &SSPHomeScreen::GetHeroBrush));
 
 	ChildSlot
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot()[SNew(SScaleBox).Stretch(EStretch::ScaleToFill)[SNew(SImage).Image(GetPicture(TEXT("T_Home_Backdrop")))]]
+		+ SOverlay::Slot()[SNew(SScaleBox).Stretch(EStretch::ScaleToFill)[SNew(SBox).WidthOverride(SheetWidth).HeightOverride(SheetHeight)[Scene]]]
 		+ SOverlay::Slot()
 		[
 			// Off until someone is chosen, so the keyboard can't reach the menu behind the sign-in
@@ -175,7 +181,7 @@ const FSlateBrush* SSPHomeScreen::GetPicture(UTexture2D* Texture) const
 		Picture = MakeUnique<FPicture>();
 		Picture->Texture.Reset(Texture);
 		Picture->Brush.SetResourceObject(Texture);
-		Picture->Brush.ImageSize = FVector2f(Texture->GetSizeX(), Texture->GetSizeY());
+		Picture->Brush.ImageSize = FVector2f(Texture->GetImportedSize());      // right even while the editor still builds the texture
 	}
 	return &Picture->Brush;
 }
@@ -456,6 +462,81 @@ void SSPHomeScreen::AddSquad(SConstraintCanvas& Canvas)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[SNew(SBox).WidthOverride(20).HeightOverride(20)[IconImage(TEXT("Invite"))]]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(6, 0, 0, 0)[Label(LOCTEXT("InviteFriends", "INVITE FRIENDS"), SPStyle::Bold(10.9f))]
 		]);
+}
+
+// ------------------------------------------------------------------ operator and skin
+
+const FSPOperatorSkin* SSPHomeScreen::GetSkin(int32 Index) const
+{
+	const USPOperatorData* Operator = Catalog.IsValid() ? Catalog->SelectedOperator.Get() : nullptr;
+	return Operator && Operator->Skins.IsValidIndex(Index) ? &Operator->Skins[Index] : nullptr;
+}
+
+const FSlateBrush* SSPHomeScreen::GetHeroBrush() const
+{
+	const FSPOperatorSkin* Skin = GetSkin(Catalog.IsValid() ? Catalog->GetSelectedSkin() : 0);
+	UTexture2D* Picture = Skin ? Skin->Picture.LoadSynchronous() : nullptr;
+	return Picture ? GetPicture(Picture) : GetPicture(TEXT("T_Hero_OP01_Assault_0"));
+}
+
+void SSPHomeScreen::AddWardrobe(SConstraintCanvas& Canvas)
+{
+	constexpr float X = 802, Y = 590, Width = 292, Height = 78;
+	constexpr int32 MostSkins = 4;
+	Put(Canvas, X, Y, Width, Height, Panel(SNullWidget::NullWidget, FMargin(0)));
+	PutCorners(Canvas, X, Y, Width, Height);
+
+	const auto AddArrow = [this, &Canvas](float Left, const FText& Sign, const FText& Hint, int32 By)
+	{
+		Put(Canvas, Left, Y + 8, 34, 28,
+			SNew(SButton).ButtonStyle(&SPStyle::MenuButton()).HAlign(HAlign_Center).VAlign(VAlign_Center).ContentPadding(FMargin(0)).ToolTipText(Hint)
+			.OnClicked_Lambda([this, By] { Catalog->StepOperator(By); return FReply::Handled(); })
+			[Label(Sign, SPStyle::Bold(17))]);
+	};
+	AddArrow(X + 8, INVTEXT("<"), LOCTEXT("PreviousOperator", "Previous operator"), -1);
+	AddArrow(X + Width - 42, INVTEXT(">"), LOCTEXT("NextOperator", "Next operator"), 1);
+	PutText(Canvas, X + Width / 2, Y + 22, Label(TAttribute<FText>::CreateLambda([this]
+	{
+		const USPOperatorData* Operator = Catalog->SelectedOperator;
+		return Operator ? FText::Format(LOCTEXT("OperatorLine", "{0} \u2022 {1}"), Operator->DisplayName, Operator->RoleName).ToUpper() : FText::GetEmpty();
+	}), SPStyle::Bold(14.5f)), 0.5f);
+
+	PutText(Canvas, X + 12, Y + 57, Label(LOCTEXT("Skin", "SKIN"), SPStyle::SemiBold(10.8f), FSlateColor(SPStyle::Quiet)));
+	for (int32 Index = 0; Index < MostSkins; ++Index)
+	{
+		const auto Color = [this, Index](FLinearColor FSPOperatorSkin::* Which)
+		{
+			return TAttribute<FSlateColor>::CreateLambda([this, Index, Which]
+			{
+				const FSPOperatorSkin* Skin = GetSkin(Index);
+				return FSlateColor(Skin ? Skin->*Which : FLinearColor::Transparent);
+			});
+		};
+		const auto IsThere = [this, Index] { return GetSkin(Index) ? EVisibility::Visible : EVisibility::Collapsed; };
+		const float Left = X + 48 + Index * 38;
+		const TSharedRef<SWidget> Rim = SNew(SImage).Image(SPStyle::White())
+			.ColorAndOpacity_Lambda([this, Index] { return FSlateColor(GetSkin(Index) && Catalog->GetSelectedSkin() == Index ? SPStyle::Amber : FLinearColor::Transparent); });
+		Put(Canvas, Left - 2, Y + 44, 36, 26, SNew(SBox).Visibility(EVisibility::HitTestInvisible)[Rim]);
+		Put(Canvas, Left, Y + 46, 32, 22,
+			SNew(SOverlay).Visibility_Lambda(IsThere)
+			+ SOverlay::Slot()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().FillWidth(0.62f)[SNew(SImage).Image(SPStyle::White()).ColorAndOpacity(Color(&FSPOperatorSkin::ClothColor))]
+				+ SHorizontalBox::Slot().FillWidth(0.38f)[SNew(SImage).Image(SPStyle::White()).ColorAndOpacity(Color(&FSPOperatorSkin::GearColor))]
+			]
+			+ SOverlay::Slot()
+			[
+				SNew(SButton).ButtonStyle(&SPStyle::ClearButton())
+				.ToolTipText_Lambda([this, Index] { const FSPOperatorSkin* Skin = GetSkin(Index); return Skin ? Skin->Name : FText::GetEmpty(); })
+				.OnClicked_Lambda([this, Index] { Catalog->SelectSkin(Index); return FReply::Handled(); })[SNullWidget::NullWidget]
+			]);
+	}
+	PutText(Canvas, X + Width - 12, Y + 57, Label(TAttribute<FText>::CreateLambda([this]
+	{
+		const FSPOperatorSkin* Skin = GetSkin(Catalog->GetSelectedSkin());
+		return Skin ? Skin->Name.ToUpper() : FText::GetEmpty();
+	}), SPStyle::Bold(11.5f), FSlateColor(SPStyle::Amber)), 1.f);
 }
 
 // ------------------------------------------------------------------ other pages

@@ -12,7 +12,7 @@ public class Strikepoint : ModuleRules
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "AIModule",
 			"NavigationSystem", "Niagara", "DeveloperSettings", "Slate", "SlateCore"
 		});
-		PrivateDependencyModuleNames.AddRange(new[] { "HTTP", "HTTPServer", "Json", "EngineSettings" });
+		PrivateDependencyModuleNames.AddRange(new[] { "AnimationCore", "HTTP", "HTTPServer", "Json", "EngineSettings" });
 		AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenSSL");
 	}
 }

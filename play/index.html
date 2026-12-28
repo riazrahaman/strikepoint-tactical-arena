@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Strikepoint: Tactical Arena</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="description" content="A free third person arena shooter in your browser, on phone, tablet and computer. Six operators, six weapons, three maps.">
+<meta name="theme-color" content="#0b1116">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Strikepoint: Tactical Arena">
+<meta property="og:description" content="Play in your browser, on phone, tablet and computer.">
+<meta property="og:image" content="https://riazrahaman.github.io/strikepoint-tactical-arena/play/assets/ui/T_Map_CargoShip.webp">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon.png">
+<link rel="apple-touch-icon" href="assets/icons/icon.png">
+<link rel="preload" href="assets/ui/T_Home_Backdrop.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" hidden></canvas>
+
+<main id="home">
+  <div id="scene" aria-hidden="true"><img class="backdrop" src="assets/ui/T_Home_Backdrop.webp" alt=""><img class="hero" id="hero" alt=""></div>
+  <div id="stage"></div>
+</main>
+
+<div id="hud" hidden>
+  <div id="red"></div>
+  <div id="scope" hidden></div>
+  <div id="wound"></div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div>
+  <div id="mark"></div>
+  <div id="top"></div>
+  <div id="watch"><strong id="clock"></strong><span>First to 25</span></div>
+  <div id="feed" aria-live="polite"></div>
+  <div id="middle"><strong id="centre"></strong><span id="detail"></span></div>
+  <div id="status"><strong id="health"></strong><div><i id="bar"></i></div></div>
+  <div id="ammo"><strong id="loaded"></strong><span id="spare"></span><em id="gun"></em></div>
+  <div id="board" hidden></div>
+</div>
+
+<div id="touch">
+  <div id="ring"><div id="knob"></div></div>
+  <button data-do="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <button data-do="score" aria-label="Scores"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <button data-do="fire" aria-label="Fire"><svg viewBox="0 0 24 24"><path d="M9.5 21V9.5C9.5 6 11 3.5 12 2.5c1 1 2.5 3.5 2.5 7V21zM9.5 17.5h5"/></svg></button>
+  <button data-do="aim" aria-label="Aim"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v6M12 15.5v6M2.5 12h6M15.5 12h6"/></svg></button>
+  <button data-do="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M5 13l7-7 7 7M5 19l7-7 7 7"/></svg></button>
+  <button data-do="crouch" aria-label="Crouch"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7M5 20h14"/></svg></button>
+  <button data-do="reload" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.1M19 3.5V8h-4.5"/></svg></button>
+  <button data-do="swap" aria-label="Other weapon"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></button>
+</div>
+
+<div id="cover" hidden></div>
+<noscript>Strikepoint needs JavaScript.</noscript>
+<script type="module" src="game.js"></script>
+</body>
+</html>

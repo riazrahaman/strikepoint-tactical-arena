@@ -556,7 +556,7 @@ def hull():
             mat = "Hull" if levels[j] < 0.859 else "Mark" if levels[j] < 0.8605 else "Red"
             z0, z1 = -10 * levels[j], -10 * levels[j + 1]
             v = [(x, s * y, z0) for x, y in rows[j]] + [(x, s * y, z1) for x, y in rows[j + 1]]
-            b.put(v, [(i, n + i, n + i + 1, i + 1) if s > 0 else (i + 1, n + i + 1, n + i, i) for i in range(n - 1)], mat)
+            b.put(v, [(i, n + i, n + i + 1, i + 1) if s < 0 else (i + 1, n + i + 1, n + i, i) for i in range(n - 1)], mat)
     for j in range(len(levels) - 1):       # transom
         z0, z1, y0, y1 = -10 * levels[j], -10 * levels[j + 1], rows[j][0][1], rows[j + 1][0][1]
         b.put([(-55, -y0, z0), (-55, y0, z0), (-55, y1, z1), (-55, -y1, z1)], [(0, 1, 2, 3)], "Hull" if levels[j] < 0.859 else "Red")

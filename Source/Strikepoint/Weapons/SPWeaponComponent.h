@@ -32,6 +32,9 @@ class STRIKEPOINT_API USPWeaponComponent : public UActorComponent
 	GENERATED_BODY()
 
 public:
+	/** Seconds before a weapon just taken out can fire. */
+	static constexpr float SwitchTime = 0.45f;
+
 	USPWeaponComponent();
 
 	/** Fills both slots to the brim. Called on every spawn. */
@@ -50,6 +53,10 @@ public:
 	const USPWeaponData* GetData() const { return Slots[Current].Data; }
 	int32 GetSlotIndex() const { return Current; }
 	bool IsReloading() const { return bReloading; }
+
+	/** 0 when a reload starts, 1 when it is done. Counts each shell on its own. */
+	float GetReloadProgress() const;
+
 	bool IsAiming() const { return bAiming && !bReloading; }
 	bool IsMagazineEmpty() const { return Slots[Current].Magazine <= 0; }
 
@@ -58,9 +65,6 @@ public:
 
 	/** Cone half-angle in degrees right now, including movement. */
 	float GetSpread() const;
-
-	/** Short kick after each shot, 0 to 1, for the weapon model. */
-	float GetKick() const { return Kick; }
 
 	FSPWeaponChanged OnWeaponChanged;
 
@@ -103,7 +107,6 @@ private:
 	double NextShotTime = 0.0;
 	double ReloadDoneTime = 0.0;
 	float AimAlpha = 0.f;
-	float Kick = 0.f;
 
 	/** Recoil that has not settled yet, in degrees of pitch. */
 	float ClimbToRecover = 0.f;

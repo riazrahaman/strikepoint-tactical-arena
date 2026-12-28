@@ -1,6 +1,7 @@
 #include "Weapons/SPWeaponComponent.h"
 
 #include "AI/SPBotController.h"
+#include "Core/SPBodyAnim.h"
 #include "Core/SPCharacter.h"
 #include "Core/SPCollision.h"
 #include "Core/SPGameState.h"
@@ -19,7 +20,6 @@
 namespace
 {
 	constexpr float Range = 30000.f;
-	constexpr float SwitchTime = 0.45f;
 }
 
 USPWeaponComponent::USPWeaponComponent()
@@ -89,7 +89,6 @@ void USPWeaponComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 	}
 
 	AimAlpha = FMath::FInterpConstantTo(AimAlpha, IsAiming() ? 1.f : 0.f, DeltaTime, 1.f / FMath::Max(Data->Handling.AimTime, 0.01f));
-	Kick = FMath::FInterpTo(Kick, 0.f, DeltaTime, 14.f);
 
 	if (bReloading && GetWorld()->GetTimeSeconds() >= ReloadDoneTime)
 	{
@@ -139,17 +138,15 @@ void USPWeaponComponent::TryFire()
 	bFiredThisPull = true;
 	NextShotTime = Now + 60.0 / Data->RoundsPerMinute;
 
-	FVector Start;
-	FRotator Aim;
-	Holder->GetActorEyesViewPoint(Start, Aim);
+	FVector Start, Target;
+	Holder->GetAim(Start, Target);
 	const float Spread = GetSpread();
 	if (!Holder->HasAuthority())
 	{
 		--Slots[Current].Magazine;      // shown at once, the server's count follows
 	}
-	ServerFire(Start, Aim.Vector(), Spread);
+	ServerFire(Start, (Target - Start).GetSafeNormal(), Spread);
 	AddRecoil(*Data);
-	Kick = 1.f;
 }
 
 void USPWeaponComponent::ServerFire_Implementation(FVector_NetQuantize Start, FVector_NetQuantizeNormal Direction, float Spread)
@@ -211,6 +208,10 @@ void USPWeaponComponent::MulticastShot_Implementation(const TArray<FVector_NetQu
 	if (!Data || !Holder || GetNetMode() == NM_DedicatedServer)
 	{
 		return;
+	}
+	if (USPBodyAnim* Anim = Holder->GetBodyAnim())
+	{
+		Anim->PlayFire();
 	}
 	const FTransform Muzzle = Holder->GetMuzzle();
 	UGameplayStatics::PlaySoundAtLocation(this, Data->FireSound.LoadSynchronous(), Muzzle.GetLocation(),
@@ -275,6 +276,13 @@ void USPWeaponComponent::Reload()
 	bReloading = true;
 	ReloadDoneTime = GetWorld()->GetTimeSeconds() + Slot.Data->ReloadTime;
 	UGameplayStatics::PlaySoundAtLocation(this, GetDefault<USPSettings>()->ReloadSound.LoadSynchronous(), Holder->GetActorLocation());
+}
+
+float USPWeaponComponent::GetReloadProgress() const
+{
+	const USPWeaponData* Data = GetData();
+	const double Left = ReloadDoneTime - GetWorld()->GetTimeSeconds();
+	return bReloading && Data ? FMath::Clamp(1.f - static_cast<float>(Left) / FMath::Max(Data->ReloadTime, 0.01f), 0.f, 1.f) : 1.f;
 }
 
 void USPWeaponComponent::FinishReload()

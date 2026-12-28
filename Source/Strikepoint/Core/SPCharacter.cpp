@@ -1,21 +1,23 @@
 #include "Core/SPCharacter.h"
 
-#include "Animation/AnimInstance.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "Components/StaticMeshComponent.h"
+#include "Core/SPBodyAnim.h"
 #include "Core/SPCollision.h"
 #include "Core/SPGameMode.h"
 #include "Core/SPPlayerController.h"
 #include "Core/SPPlayerState.h"
 #include "Core/SPSettings.h"
+#include "Data/SPCatalogSubsystem.h"
 #include "Data/SPDataAssets.h"
+#include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
-#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/SpringArmComponent.h"
 #include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
 #include "Net/UnrealNetwork.h"
 #include "NiagaraFunctionLibrary.h"
 #include "NiagaraSystem.h"
@@ -27,12 +29,16 @@ namespace
 	constexpr float WalkSpeed = 450.f;
 	constexpr float SprintSpeed = 650.f;
 	constexpr float AimSpeed = 280.f;
-	constexpr float HipFOV = 95.f;
+	constexpr float AimRange = 30000.f;
 
-	// Where the weapon sits in view, in camera space: forward, right, up
-	const FVector HipPose(38.f, 14.f, -14.f);
-	const FVector AimPose(30.f, 0.f, -12.f);
-	const FVector SprintPose(30.f, 10.f, -24.f);
+	// Camera behind the right shoulder. Heights are above the feet.
+	constexpr float HipFOV = 85.f;
+	constexpr float HipDistance = 280.f;
+	constexpr float AimDistance = 130.f;
+	constexpr float StandingCameraHeight = 160.f;
+	constexpr float CrouchedCameraHeight = 115.f;
+	const FVector HipShoulder(0.f, 60.f, 15.f);
+	const FVector AimShoulder(0.f, 50.f, 8.f);
 }
 
 ASPCharacter::ASPCharacter()
@@ -44,31 +50,25 @@ ASPCharacter::ASPCharacter()
 	GetCapsuleComponent()->InitCapsuleSize(35.f, 90.f);
 	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_SPWeapon, ECR_Block);
 
+	GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	BaseEyeHeight = 70.f;
+
+	Boom = CreateDefaultSubobject<USpringArmComponent>(TEXT("Boom"));
+	Boom->SetupAttachment(GetCapsuleComponent());
+	Boom->SetRelativeLocation(FVector(0, 0, 70));
+	Boom->TargetArmLength = HipDistance;
+	Boom->SocketOffset = HipShoulder;
+	Boom->bUsePawnControlRotation = true;
+
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
-	Camera->SetupAttachment(GetCapsuleComponent());
-	Camera->SetRelativeLocation(FVector(0, 0, 70));
-	Camera->bUsePawnControlRotation = true;
+	Camera->SetupAttachment(Boom, USpringArmComponent::SocketName);
 	Camera->SetFieldOfView(HipFOV);
 
-	HeldWeapon = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("HeldWeapon"));
-	HeldWeapon->SetupAttachment(Camera);
-	HeldWeapon->SetRelativeLocation(HipPose);
-	HeldWeapon->SetOnlyOwnerSee(true);
-	HeldWeapon->SetCastShadow(false);
-	HeldWeapon->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-	Arms = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Arms"));
-	Arms->SetupAttachment(HeldWeapon);
-	Arms->SetOnlyOwnerSee(true);
-	Arms->SetCastShadow(false);
-	Arms->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-
-	GetMesh()->SetOwnerNoSee(true);
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0, 0, -90), FRotator(0, -90, 0));
+	GetMesh()->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 
 	BodyWeapon = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("BodyWeapon"));
 	BodyWeapon->SetupAttachment(GetMesh());
-	BodyWeapon->SetOwnerNoSee(true);
 	BodyWeapon->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	Weapons = CreateDefaultSubobject<USPWeaponComponent>(TEXT("Weapons"));
@@ -82,6 +82,7 @@ ASPCharacter::ASPCharacter()
 	Movement->MaxAcceleration = 3000.f;
 	Movement->GetNavAgentPropertiesRef().bCanCrouch = true;
 	Movement->SetCrouchedHalfHeight(60.f);
+	CrouchedEyeHeight = 45.f;
 }
 
 void ASPCharacter::BeginPlay()
@@ -118,9 +119,17 @@ void ASPCharacter::Equip()
 		Body = Settings->FallbackBody.LoadSynchronous();
 	}
 	GetMesh()->SetSkeletalMeshAsset(Body);
-	if (UClass* AnimClass = Settings->BodyAnimClass.LoadSynchronous())
+	GetMesh()->SetAnimInstanceClass(USPBodyAnim::StaticClass());
+	if (State->Operator && State->Operator->Skins.IsValidIndex(State->Skin))
 	{
-		GetMesh()->SetAnimInstanceClass(AnimClass);
+		for (const TPair<FName, TSoftObjectPtr<UMaterialInterface>>& Part : State->Operator->Skins[State->Skin].Materials)
+		{
+			const int32 Slot = GetMesh()->GetMaterialIndex(Part.Key);
+			if (UMaterialInterface* Material = Slot == INDEX_NONE ? nullptr : Part.Value.LoadSynchronous())
+			{
+				GetMesh()->SetMaterial(Slot, Material);
+			}
+		}
 	}
 
 	// With a physics body, shots test the limbs. Without one, they test the capsule.
@@ -146,25 +155,20 @@ void ASPCharacter::ShowWeapon()
 {
 	const USPWeaponData* Data = Weapons->GetData();
 	USkeletalMesh* WeaponMesh = Data ? Data->Mesh.LoadSynchronous() : nullptr;
-	HeldWeapon->SetSkeletalMeshAsset(WeaponMesh);
 	BodyWeapon->SetSkeletalMeshAsset(WeaponMesh);
-	Arms->SetStaticMesh(Data ? Data->FirstPersonArms.LoadSynchronous() : nullptr);
-	HeldWeapon->SetRelativeLocation(HipPose + FVector(0, 0, -25));     // comes up from below
+	if (USPBodyAnim* Anim = GetBodyAnim())
+	{
+		Anim->PlaySwap(USPWeaponComponent::SwitchTime);
+	}
 }
 
 FTransform ASPCharacter::GetMuzzle() const
 {
-	const USkeletalMeshComponent* Shown = IsLocallyControlled() && IsPlayerControlled() ? HeldWeapon : BodyWeapon;
-	if (Shown->GetSkeletalMeshAsset() && Shown->GetBoneIndex(TEXT("Muzzle")) != INDEX_NONE)
+	if (BodyWeapon->GetSkeletalMeshAsset() && BodyWeapon->GetBoneIndex(TEXT("Muzzle")) != INDEX_NONE)
 	{
-		return Shown->GetSocketTransform(TEXT("Muzzle"));
+		return BodyWeapon->GetSocketTransform(TEXT("Muzzle"));
 	}
 	return FTransform(GetBaseAimRotation(), GetPawnViewLocation() + GetBaseAimRotation().Vector() * 60.f);
-}
-
-FVector ASPCharacter::GetPawnViewLocation() const
-{
-	return Camera->GetComponentLocation();
 }
 
 // ------------------------------------------------------------------ movement and view
@@ -199,36 +203,69 @@ void ASPCharacter::Tick(float DeltaTime)
 	GetCharacterMovement()->MaxWalkSpeed = Weapons->IsAiming() ? AimSpeed : IsSprinting() ? SprintSpeed : WalkSpeed;
 	UpdateFootsteps(DeltaTime);
 
-	const float EyeHeight = IsCrouched() ? 45.f : 70.f;
-	FVector Eye = Camera->GetRelativeLocation();
-	Eye.Z = FMath::FInterpTo(Eye.Z, EyeHeight, DeltaTime, 12.f);
-	Camera->SetRelativeLocation(Eye);
-
-	if (!IsLocallyControlled() || !IsPlayerControlled())
+	if (IsLocallyControlled() && IsPlayerControlled())
 	{
-		return;
+		UpdateCamera(DeltaTime);
 	}
+}
+
+void ASPCharacter::UpdateCamera(float DeltaTime)
+{
+	CameraHeight = FMath::FInterpTo(CameraHeight, IsCrouched() ? CrouchedCameraHeight : StandingCameraHeight, DeltaTime, 10.f);
+	Boom->SetRelativeLocation(FVector(0, 0, CameraHeight - GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight()));
+
 	const USPWeaponData* Data = Weapons->GetData();
-	const float Aim = Weapons->GetAimAlpha();
+	const float Aim = FMath::SmoothStep(0.f, 1.f, Weapons->GetAimAlpha());
+	Boom->TargetArmLength = FMath::Lerp(HipDistance, AimDistance, Aim);
+	Boom->SocketOffset = FMath::Lerp(HipShoulder, AimShoulder, Aim);
 	Camera->SetFieldOfView(FMath::Lerp(HipFOV, Data ? Data->Handling.AimFOV : HipFOV, Aim));
 
-	const float Speed = GetVelocity().Size2D();
-	SwayTime += DeltaTime * FMath::Max(Speed / 60.f, 1.5f);
-	const float Sway = FMath::Lerp(0.15f, 0.7f, FMath::Min(Speed / SprintSpeed, 1.f)) * (1.f - Aim * 0.85f);
-	FVector SightPose = AimPose;
-	if (HeldWeapon->GetBoneIndex(TEXT("Sight")) != INDEX_NONE)
+	// With a wall at the back the camera ends up inside the head
+	const bool bTooClose = FVector::Dist(Camera->GetComponentLocation(), GetPawnViewLocation()) < 70.f;
+	GetMesh()->SetOwnerNoSee(bTooClose);
+	BodyWeapon->SetOwnerNoSee(bTooClose);
+}
+
+void ASPCharacter::GetAim(FVector& Eyes, FVector& Target) const
+{
+	FRotator View;
+	GetActorEyesViewPoint(Eyes, View);
+	const APlayerController* Player = GetController<APlayerController>();
+	if (!Player)
 	{
-		SightPose.Z = -HeldWeapon->GetSocketTransform(TEXT("Sight"), RTS_Component).GetLocation().Z;
+		Target = Eyes + View.Vector() * AimRange;
+		return;
 	}
-	FVector Pose = FMath::Lerp(IsSprinting() ? SprintPose : HipPose, SightPose, Aim);
-	Pose += FVector(-5.f * Weapons->GetKick(), FMath::Sin(SwayTime) * Sway, FMath::Abs(FMath::Cos(SwayTime)) * Sway);
-	if (Weapons->IsReloading())
+	FVector From;
+	Player->GetPlayerViewPoint(From, View);
+	const FVector Forward = View.Vector();
+	From += Forward * FMath::Max(0.f, (Eyes - From) | Forward);        // skip what stands between camera and body
+	Target = From + Forward * AimRange;
+	FHitResult Hit;
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(SPAim), false, this);
+	if (GetWorld()->LineTraceSingleByChannel(Hit, From, Target, ECC_SPWeapon, Params) && ((Hit.ImpactPoint - Eyes) | Forward) > 50.f)
 	{
-		Pose.Z -= 9.f;
+		Target = Hit.ImpactPoint;
 	}
-	const FRotator Turn(Weapons->GetKick() * 2.5f + (Weapons->IsReloading() ? -18.f : 0.f), IsSprinting() ? -25.f : 0.f, 0.f);
-	HeldWeapon->SetRelativeLocation(FMath::VInterpTo(HeldWeapon->GetRelativeLocation(), Pose, DeltaTime, 16.f));
-	HeldWeapon->SetRelativeRotation(FMath::RInterpTo(HeldWeapon->GetRelativeRotation(), Turn, DeltaTime, 16.f));
+}
+
+bool ASPCharacter::IsAimBlocked(FVector& Obstacle) const
+{
+	FVector Eyes, Target;
+	GetAim(Eyes, Target);
+	FHitResult Hit;
+	const FCollisionQueryParams Params(SCENE_QUERY_STAT(SPAim), false, this);
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Eyes, Target, ECC_SPWeapon, Params) || FVector::Dist(Hit.ImpactPoint, Target) < 40.f)
+	{
+		return false;
+	}
+	Obstacle = Hit.ImpactPoint;
+	return true;
+}
+
+USPBodyAnim* ASPCharacter::GetBodyAnim() const
+{
+	return Cast<USPBodyAnim>(GetMesh()->GetAnimInstance());
 }
 
 void ASPCharacter::UpdateFootsteps(float DeltaTime)
@@ -243,7 +280,11 @@ void ASPCharacter::UpdateFootsteps(float DeltaTime)
 	{
 		StepDistance = 0.f;
 		const float Volume = IsCrouched() ? 0.2f : IsSprinting() ? 0.9f : 0.55f;
-		UGameplayStatics::PlaySoundAtLocation(this, GetDefault<USPSettings>()->FootstepSound.LoadSynchronous(),
+		const UGameInstance* Game = GetGameInstance();
+		const USPCatalogSubsystem* Catalog = Game ? Game->GetSubsystem<USPCatalogSubsystem>() : nullptr;
+		const USPMapData* Map = Catalog ? Catalog->SelectedMap : nullptr;
+		const TSoftObjectPtr<USoundBase>& Step = Map && !Map->FootstepSound.IsNull() ? Map->FootstepSound : GetDefault<USPSettings>()->FootstepSound;
+		UGameplayStatics::PlaySoundAtLocation(this, Step.LoadSynchronous(),
 			GetActorLocation() - FVector(0, 0, 85), Volume, FMath::FRandRange(0.9f, 1.1f));
 	}
 }
@@ -279,6 +320,7 @@ void ASPCharacter::ReceiveShot(float Damage, AController* Attacker, const USPWea
 	{
 		Hurt->ClientHurt(Direction);
 	}
+	MulticastFlinch((Direction | GetActorForwardVector()) > 0.f);
 	if (Health <= 0.f)
 	{
 		Weapons->Stop();
@@ -296,6 +338,14 @@ AController* ASPCharacter::GetRecentAttacker(float Seconds) const
 	return bRecent ? LastAttacker.Get() : nullptr;
 }
 
+void ASPCharacter::MulticastFlinch_Implementation(bool bFromBehind)
+{
+	if (USPBodyAnim* Anim = GetBodyAnim())
+	{
+		Anim->PlayFlinch(bFromBehind);
+	}
+}
+
 void ASPCharacter::MulticastDie_Implementation(FVector_NetQuantizeNormal Push)
 {
 	Collapse(Push);
@@ -305,13 +355,14 @@ void ASPCharacter::Collapse(const FVector& Push)
 {
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetCharacterMovement()->DisableMovement();
-	HeldWeapon->SetVisibility(false, true);
 
 	USkeletalMeshComponent* Body = GetMesh();
 	if (Body->GetPhysicsAsset())
 	{
 		Body->SetOwnerNoSee(false);
+		BodyWeapon->SetOwnerNoSee(false);
 		Body->SetCollisionProfileName(TEXT("Ragdoll"));
+		Body->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 		Body->SetSimulatePhysics(true);
 		Body->AddImpulse(Push * 9000.f, TEXT("spine_03"));
 	}

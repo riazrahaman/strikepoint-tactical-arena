@@ -31,14 +31,15 @@ void ASPLobbyController::BeginPlay()
 	SetInputMode(FInputModeUIOnly());
 	SAssignNew(Screen, SSPHomeScreen).World(GetWorld());
 	Viewport->AddViewportWidgetContent(Screen.ToSharedRef(), 10);
-	Viewport->bDisableWorldRendering = true;
+	// The menu covers everything. bDisableWorldRendering would also save the work, but every few frames came out black.
+	Viewport->EngineShowFlags.SetRendering(false);
 }
 
 void ASPLobbyController::EndPlay(const EEndPlayReason::Type Reason)
 {
 	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport(); Viewport && Screen)
 	{
-		Viewport->bDisableWorldRendering = false;
+		Viewport->EngineShowFlags.SetRendering(true);
 		Viewport->RemoveViewportWidgetContent(Screen.ToSharedRef());
 	}
 	Screen.Reset();

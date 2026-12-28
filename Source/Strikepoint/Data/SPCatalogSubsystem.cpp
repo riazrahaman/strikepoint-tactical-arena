@@ -4,12 +4,15 @@
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/ConfigCacheIni.h"
 #include "SPDataAssets.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSPCatalog, Log, All);
 
 namespace
 {
+	const TCHAR* ChoicesSection = TEXT("Strikepoint.Choices");
+
 	template <typename T>
 	void Gather(const UAssetManager& Manager, const FPrimaryAssetType& Type, TArray<TObjectPtr<T>>& Out)
 	{
@@ -99,27 +102,77 @@ void USPCatalogSubsystem::HandleDefinitionsLoaded()
 
 	SelectedMap = Maps.IsEmpty() ? nullptr : Maps[0].Get();
 	SelectedRules = RuleSets.IsEmpty() ? nullptr : RuleSets[0].Get();
-	SelectOperator(Operators.IsEmpty() ? nullptr : Operators[0].Get());
+	LoadChoices();
 
 	bReady = true;
 	OnReady.Broadcast();
 }
 
+void USPCatalogSubsystem::LoadChoices()
+{
+	SelectedOperator = Operators.IsEmpty() ? nullptr : Operators[0].Get();
+	FString Name;
+	GConfig->GetString(ChoicesSection, TEXT("Operator"), Name, GGameUserSettingsIni);
+	for (USPOperatorData* Operator : Operators)
+	{
+		if (Operator->GetName() == Name)
+		{
+			SelectedOperator = Operator;
+		}
+		int32 Skin = 0;
+		if (GConfig->GetInt(ChoicesSection, *(TEXT("Skin_") + Operator->GetName()), Skin, GGameUserSettingsIni) && Operator->Skins.IsValidIndex(Skin))
+		{
+			Skins.Add(Operator->GetFName(), Skin);
+		}
+	}
+	if (SelectedOperator)
+	{
+		SelectedPrimary = FindWeapon(SelectedOperator->DefaultPrimary);
+		SelectedSecondary = FindWeapon(SelectedOperator->DefaultSecondary);
+	}
+}
+
+void USPCatalogSubsystem::SaveChoices() const
+{
+	if (!SelectedOperator)
+	{
+		return;
+	}
+	GConfig->SetString(ChoicesSection, TEXT("Operator"), *SelectedOperator->GetName(), GGameUserSettingsIni);
+	GConfig->SetInt(ChoicesSection, *(TEXT("Skin_") + SelectedOperator->GetName()), GetSelectedSkin(), GGameUserSettingsIni);
+	GConfig->Flush(false, GGameUserSettingsIni);
+}
+
 void USPCatalogSubsystem::SelectOperator(USPOperatorData* Operator)
 {
 	SelectedOperator = Operator;
-	if (Operator)
-	{
-		if (USPWeaponData* Primary = FindWeapon(Operator->DefaultPrimary))
-		{
-			SelectedPrimary = Primary;
-		}
-		if (USPWeaponData* Secondary = FindWeapon(Operator->DefaultSecondary))
-		{
-			SelectedSecondary = Secondary;
-		}
-	}
+	SaveChoices();
 	OnSelectionChanged.Broadcast();
+}
+
+void USPCatalogSubsystem::StepOperator(int32 By)
+{
+	if (!Operators.IsEmpty())
+	{
+		const int32 Here = Operators.IndexOfByKey(SelectedOperator);
+		SelectOperator(Operators[(FMath::Max(Here, 0) + By + Operators.Num()) % Operators.Num()]);
+	}
+}
+
+int32 USPCatalogSubsystem::GetSelectedSkin() const
+{
+	const int32* Skin = SelectedOperator ? Skins.Find(SelectedOperator->GetFName()) : nullptr;
+	return Skin && SelectedOperator->Skins.IsValidIndex(*Skin) ? *Skin : 0;
+}
+
+void USPCatalogSubsystem::SelectSkin(int32 Index)
+{
+	if (SelectedOperator && SelectedOperator->Skins.IsValidIndex(Index))
+	{
+		Skins.Add(SelectedOperator->GetFName(), Index);
+		SaveChoices();
+		OnSelectionChanged.Broadcast();
+	}
 }
 
 void USPCatalogSubsystem::SelectWeapon(USPWeaponData* Weapon)
