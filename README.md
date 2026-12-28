@@ -2,7 +2,9 @@
 
 Third-person arena shooter for Windows, made with Unreal Engine 5.9. Free-for-all against bots on three maps: an abandoned city, a modern downtown and a cargo ship at sea, where falling overboard means a respawn.
 
-**Status:** in development. There is no download yet. It will appear under Releases.
+**Play it in the browser:** https://riazrahaman.github.io/strikepoint-tactical-arena/play/ (phone, tablet or computer, nothing to install)
+
+**Status:** in development. The Windows version has no download yet. It will appear under Releases.
 
 ## Build it
 
@@ -20,6 +22,7 @@ You need Unreal Engine 5.9, Visual Studio 2026 with the C++ game workload, and G
 - `Source/Strikepoint`: game rules, weapons, bots, water hazard and HUD in C++
 - `SourceArt`: Blender files, exported meshes and the scripts that build the Unreal content
 - `Config`: project settings
+- `play`: the browser version (three.js). `npm install && npm run build` makes `game.js`. `SourceArt/Scripts/sp_web_export.py` makes its models from the same Blender files, and `npm run maps` prepares the bots' paths and the light
 
 ## Controls
 

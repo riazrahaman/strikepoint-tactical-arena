@@ -1,0 +1,10 @@
+{
+  "name": "Strikepoint: Tactical Arena",
+  "short_name": "Strikepoint",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0b1116",
+  "theme_color": "#0b1116",
+  "icons": [{ "src": "assets/icons/icon.png", "sizes": "512x512", "type": "image/png" }]
+}
