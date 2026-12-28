@@ -31,6 +31,8 @@ struct FSPBodyPose
 	float MoveWeight = 0.f;
 	float UpperWeight = 1.f;
 	float CrouchWeight = 0.f;
+	FVector LeftHand = FVector::ZeroVector; // how far the left hand moves to reach this gun's grip, along the gun
+	FQuat Gun = FQuat::Identity;            // the gun in the right hand
 };
 
 struct FSPBodyAnimProxy : public FAnimInstanceProxy

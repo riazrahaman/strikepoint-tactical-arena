@@ -22,9 +22,9 @@ SMALL_ENDS = 7000.0                     # cm. Small things are not drawn farther
 # name of the .blend's folder: level, data asset, what the light is like
 CITIES = {
     "M01": {"name": "M01_AbandonedCity", "sound": "S_Wind_Loop", "text": "Ruined streets, a factory, a canal and a fallen highway",
-            "sun": (-34, 128), "bright": 5.5, "warm": unreal.LinearColor(1.0, 0.93, 0.84), "fog": 0.022, "fade": 0.86, "exposure": 0.25},
+            "sun": (-34, 128), "bright": 5.5, "warm": unreal.LinearColor(1.0, 0.93, 0.84), "fog": 0.022, "fade": 0.86, "exposure": 0.25, "land": "Soil"},
     "M02": {"name": "M02_NormalCity", "sound": "S_City_Loop", "text": "A plaza, a parking garage, a museum and a monorail station",
-            "sun": (-48, 142), "bright": 9.0, "warm": unreal.LinearColor(1.0, 0.97, 0.92), "fog": 0.006, "fade": 0.98, "exposure": 0.1},
+            "sun": (-48, 142), "bright": 9.0, "warm": unreal.LinearColor(1.0, 0.97, 0.92), "fog": 0.006, "fade": 0.98, "exposure": 0.1, "land": "Road"},
 }
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -80,7 +80,7 @@ def import_meshes(code, folder, palette):
     return meshes
 
 
-def place(code, meshes):
+def place(code, meshes, palette):
     with open(os.path.join(HERE, "..", code, "Export", f"{code}_layout.json"), encoding="utf-8") as handle:
         layout = json.load(handle)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -113,6 +113,15 @@ def place(code, meshes):
     sky.set_collision_profile_name("NoCollision")
     sky.set_editor_property("cast_shadow", False)
     sky.set_editor_property("can_ever_affect_navigation", False)
+
+    # Land as far as you can see. The sky is black below the horizon, which only the sea hides on the ship. It lies under the canal.
+    land = finish(actors.spawn_actor_from_object(unreal.load_asset("/Engine/BasicShapes/Plane"), unreal.Vector(0, 0, -700)), "Far_Land", "Light")
+    land.set_actor_scale3d(unreal.Vector(18000, 18000, 1))
+    land = land.static_mesh_component
+    land.set_material(0, palette[f"M_City_{CITIES[code]['land']}"])
+    land.set_collision_profile_name("NoCollision")
+    land.set_editor_property("cast_shadow", False)
+    land.set_editor_property("can_ever_affect_navigation", False)
 
     # Walls nobody sees, at the edge of the arena. Bullets pass.
     x, y = layout["half_size"]
@@ -176,7 +185,8 @@ def light(mood):
 
 def build_navigation():
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-    unreal.SystemLibrary.execute_console_command(world, "RebuildNavigation")
+    # RebuildNavigation does nothing in a new level, because that has no navigation mesh yet
+    unreal.SystemLibrary.execute_console_command(world, "BUILDPATHS")
     starts = unreal.GameplayStatics.get_all_actors_of_class(world, unreal.PlayerStart)
     reach = unreal.Vector(100, 100, 250)
     find = lambda actor: unreal.NavigationSystemV1.project_point_to_navigation(world, actor.get_actor_location(), None, None, reach)
@@ -203,8 +213,10 @@ def main():
             levels.load_level(level)
         else:
             levels.new_level(level)
-        layout = place(code, meshes)
+        layout = place(code, meshes, palette)
         light(city)
+        levels.save_current_level()
+        levels.load_level(level)        # a new navigation volume only counts once the level has been loaded with it
         build_navigation()
         levels.save_current_level()
         data = unreal.load_asset(f"{ROOT}/Data/Maps/DA_{name}")

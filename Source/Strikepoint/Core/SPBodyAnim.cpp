@@ -5,6 +5,9 @@
 #include "Animation/Skeleton.h"
 #include "AnimationRuntime.h"
 #include "Core/SPCharacter.h"
+#include "Core/SPSettings.h"
+#include "Data/SPDataAssets.h"
+#include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "TwoBoneIK.h"
 #include "Weapons/SPWeaponComponent.h"
@@ -14,6 +17,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogSPBody, Log, All);
 namespace
 {
 	constexpr float CrouchDrop = 42.f;      // how far the hips sink, in cm
+	const FVector ClipGrip(27.f, 0.f, 2.4f); // where the clips expect the left grip: the M4A1's
 	constexpr float LongestStride = 340.f;  // one jog clip carries twice the travel its steps make
 
 	UAnimSequence* LoadClip(const TCHAR* Name)
@@ -90,6 +94,23 @@ namespace
 		UE_LOG(LogSPBody, Log, TEXT("%s: %d pairs, offset %.2f, stride %.0f, travel %.0f, length %.2f"),
 			*Key.ToString(), Gait.Steps, Gait.Offset, Gait.Stride, Travel, Length);
 		return Known.Add(Key, Gait);
+	}
+
+	FVector GetGrip(const USkeletalMesh* Gun)
+	{
+		FVector Grip = ClipGrip;
+		if (Gun)
+		{
+			const FReferenceSkeleton& Bones = Gun->GetRefSkeleton();
+			const int32 Socket = Bones.FindBoneIndex(TEXT("LeftHandIK"));
+			FTransform Total = FTransform::Identity;
+			for (int32 Index = Socket; Index != INDEX_NONE; Index = Bones.GetParentIndex(Index))
+			{
+				Total = Total * Bones.GetRefBonePose()[Index];
+			}
+			Grip = Socket == INDEX_NONE ? ClipGrip : Total.GetLocation();
+		}
+		return Grip;
 	}
 
 	float Loop(float Time, const UAnimSequence* Clip)
@@ -177,6 +198,10 @@ const FSPBodyPose& USPBodyAnim::Advance(float DeltaSeconds)
 	Pose.Landing = { Land, LandTime, Land && LandTime < Land->GetPlayLength() ? 0.7f : 0.f };
 	Pose.Flinch.Time = FlinchTime;
 	Pose.Flinch.Weight = Pose.Flinch.Clip && FlinchTime < Pose.Flinch.Clip->GetPlayLength() ? 0.8f : 0.f;
+
+	const USPWeaponData* Data = Weapons->GetData();
+	Pose.LeftHand = GetGrip(Data ? Data->Mesh.Get() : nullptr) - ClipGrip;
+	Pose.Gun = GetDefault<USPSettings>()->HandGrip.GetRotation();
 
 	// Reloading and swapping share the arms. A reload always fits the weapon's own time.
 	const float Progress = Weapons->GetReloadProgress();
@@ -315,6 +340,31 @@ namespace
 		Legs[Spine].SetRotation((Hips.Inverse() * Chest).GetNormalized());
 	}
 
+	/** The clips hold one rifle. This moves the left hand to where the gun in hand wants it. */
+	void ReachGrip(FCompactPose& Pose, const FVector& Shift, const FQuat& Gun, float Weight)
+	{
+		const FBoneContainer& Bones = Pose.GetBoneContainer();
+		const FCompactPoseBoneIndex Right = Find(Bones, TEXT("hand_r"));
+		const FCompactPoseBoneIndex Arm = Find(Bones, TEXT("upperarm_l"));
+		const FCompactPoseBoneIndex Fore = Find(Bones, TEXT("lowerarm_l"));
+		const FCompactPoseBoneIndex Hand = Find(Bones, TEXT("hand_l"));
+		if (Weight <= 0.001f || !Right.IsValid() || !Arm.IsValid() || !Fore.IsValid() || !Hand.IsValid())
+		{
+			return;
+		}
+		const FTransform Shoulder = InBody(Pose, Pose.GetParentBoneIndex(Arm));
+		FTransform Upper = Pose[Arm] * Shoulder;
+		FTransform Elbow = Pose[Fore] * Upper;
+		FTransform Wrist = Pose[Hand] * Elbow;
+		const FQuat Turn = Wrist.GetRotation();
+		const FVector Target = Wrist.GetLocation() + (InBody(Pose, Right).GetRotation() * Gun).RotateVector(Shift) * Weight;
+		AnimationCore::SolveTwoBoneIK(Upper, Elbow, Wrist, Elbow.GetLocation(), Target, false, 1.0, 1.0);
+		Wrist.SetRotation(Turn);
+		Pose[Arm] = Upper.GetRelativeTransform(Shoulder);
+		Pose[Fore] = Elbow.GetRelativeTransform(Upper);
+		Pose[Hand] = Wrist.GetRelativeTransform(Elbow);
+	}
+
 	/** There is no crouching rifle clip. The hips sink, the feet stay where the clip put them and the knees bend. */
 	void Crouch(FCompactPose& Pose, float Weight)
 	{
@@ -406,6 +456,7 @@ bool FSPBodyAnimProxy::Evaluate(FPoseContext& Output)
 	}
 	Mix(Output, Now.Air);
 	LayUpperBody(Output.Pose, Upper.Pose, Now.UpperWeight);
+	ReachGrip(Output.Pose, Now.LeftHand, Now.Gun, 1.f - Now.Action.Weight);
 	Add(Output, Now.Flinch);
 	Add(Output, Now.Landing);
 	Crouch(Output.Pose, Now.CrouchWeight);
