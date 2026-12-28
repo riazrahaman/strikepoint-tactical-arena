@@ -279,6 +279,8 @@ class Soldier:
         return out
 
     def bind(self, points, how):
+        if isinstance(how, np.ndarray):                 # weights worked out before
+            return np.repeat(how, len(points), 0)
         if isinstance(how, str) and how in BONES:
             return self.rigid(len(points), how)
         if how == "one":                                # a stiff thing on soft cloth: all of it moves alike
@@ -563,36 +565,47 @@ class Soldier:
         wide, deep, tall = size
         point, frame = self.spot(180, 1.26)
         middle = point + frame[:, 1] * (0.030 + deep / 2) + frame[:, 2] * 0.01
-        self.box(middle, size, "Gear", "one", frame, 0.034, 0.90)
-        self.box(middle + frame[:, 1] * (deep / 2 + 0.018) - frame[:, 2] * tall * 0.16, (wide * 0.74, 0.050, tall * 0.44), "Gear", "one", frame, 0.018, 0.95)
+        rides = self.follow(middle[None], count=24)     # everything on the pack moves with it
+        self.box(middle, size, "Gear", rides, frame, 0.034, 0.90)
+        self.box(middle + frame[:, 1] * (deep / 2 + 0.018) - frame[:, 2] * tall * 0.16, (wide * 0.74, 0.050, tall * 0.44), "Gear", rides, frame, 0.018, 0.95)
         self.pack_face = (middle + frame[:, 1] * (deep / 2 + 0.043) - frame[:, 2] * tall * 0.14, frame)
-        self.box(middle + frame[:, 2] * tall * 0.47, (wide * 0.92, deep * 1.03, tall * 0.13), "Gear", "one", frame, 0.022, 0.92)
+        self.box(middle + frame[:, 2] * tall * 0.47, (wide * 0.92, deep * 1.03, tall * 0.13), "Gear", rides, frame, 0.022, 0.92)
         for side in (1, -1):
-            self.box(middle + frame[:, 0] * side * (wide / 2 + 0.014) - frame[:, 2] * tall * 0.22, (0.050, deep * 0.72, tall * 0.42), "Gear", "one", frame, 0.014, 0.94)
+            self.box(middle + frame[:, 0] * side * (wide / 2 + 0.014) - frame[:, 2] * tall * 0.22, (0.050, deep * 0.72, tall * 0.42), "Gear", rides, frame, 0.014, 0.94)
             for part in (-0.06, 0.20):
-                self.box(middle + frame[:, 0] * side * wide * 0.28 + frame[:, 2] * tall * part + frame[:, 1] * 0.002, (0.022, deep * 1.03, 0.004 + tall * 0.3), "Strap", "one", frame, 0.002)
+                self.box(middle + frame[:, 0] * side * wide * 0.28 + frame[:, 2] * tall * part + frame[:, 1] * 0.002, (0.022, deep * 1.03, 0.004 + tall * 0.3), "Strap", rides, frame, 0.002)
         for i in range(3):
-            self.box(middle + frame[:, 1] * (deep / 2 + 0.002) + frame[:, 2] * (tall * 0.12 + i * 0.035), (wide * 0.80, 0.006, 0.022), "Strap", "one", frame, 0.001)
+            self.box(middle + frame[:, 1] * (deep / 2 + 0.002) + frame[:, 2] * (tall * 0.12 + i * 0.035), (wide * 0.80, 0.006, 0.022), "Strap", rides, frame, 0.001)
         if self.look["pack"] == "radio":
             top = middle + frame[:, 2] * tall * 0.50
-            self.box(top + frame[:, 2] * 0.035, (0.19, 0.075, 0.075), "Plastic", "one", frame, 0.006)
+            self.box(top + frame[:, 2] * 0.035, (0.19, 0.075, 0.075), "Plastic", rides, frame, 0.006)
             for x in (-0.06, -0.02, 0.03):
-                self.tube([top + frame[:, 0] * x + frame[:, 2] * 0.07, top + frame[:, 0] * x + frame[:, 2] * 0.088], 0.009, "Plastic", "one", 12)
+                self.tube([top + frame[:, 0] * x + frame[:, 2] * 0.07, top + frame[:, 0] * x + frame[:, 2] * 0.088], 0.009, "Plastic", rides, 12)
         if self.look.get("antenna"):
-            foot = middle + frame[:, 0] * wide * 0.36 + frame[:, 2] * tall * 0.5
-            self.tube([foot, foot + [0, 0, 0.06]], 0.0085, "Plastic", "one", 10)
-            self.tube([foot + [0, 0, 0.06], foot + [0, 0.02, 0.24], foot + [0, 0.07, 0.44]], [0.0042, 0.0035, 0.0022], "Plastic", "one", 8)
+            foot = middle + frame[:, 0] * wide * 0.33 + frame[:, 2] * tall * 0.5
+            self.tube([foot - [0, 0, 0.05], foot + [0, 0, 0.06]], 0.0085, "Plastic", rides, 10)
+            self.tube([foot + [0, 0, 0.06], foot + [0, 0.02, 0.24], foot + [0, 0.07, 0.44]], [0.0042, 0.0035, 0.0022], "Plastic", rides, 8)
         if self.look["pack"] == "large":
             roll = middle + frame[:, 2] * (tall * 0.5 + 0.075)
-            self.tube([roll + frame[:, 0] * x for x in np.linspace(-0.20, 0.20, 7)], [0.052, 0.064, 0.066, 0.066, 0.066, 0.064, 0.052], "Uniform", "one", 18)
+            self.tube([roll + frame[:, 0] * x for x in np.linspace(-0.20, 0.20, 7)], [0.052, 0.064, 0.066, 0.066, 0.066, 0.064, 0.052], "Uniform", rides, 18)
             for x in (-0.11, 0.11):
-                self.tube([roll + frame[:, 0] * (x - 0.012), roll + frame[:, 0] * (x + 0.012)], 0.068, "Strap", "one", 18)
+                self.tube([roll + frame[:, 0] * (x - 0.012), roll + frame[:, 0] * (x + 0.012)], 0.068, "Strap", rides, 18)
         if "tool" in self.look["extras"]:               # crowbar and bolt cutter handles
             base = middle - frame[:, 0] * (wide / 2 + 0.030) + frame[:, 1] * 0.01
             self.tube([base - frame[:, 2] * 0.20, base + frame[:, 2] * 0.27, base + frame[:, 2] * 0.31 + frame[:, 1] * 0.03, base + frame[:, 2] * 0.31 + frame[:, 1] * 0.06],
-                      [0.010, 0.010, 0.011, 0.005], "Metal", "one", 8)
-            self.tube([base - frame[:, 2] * 0.16 + frame[:, 1] * 0.03, base + frame[:, 2] * 0.12 + frame[:, 1] * 0.03], 0.012, "Shell", "one", 10)
-            self.box(base + frame[:, 2] * 0.17 + frame[:, 1] * 0.03, (0.020, 0.045, 0.10), "Metal", "one", frame, 0.004)
+                      [0.010, 0.010, 0.011, 0.005], "Metal", rides, 8)
+            self.tube([base - frame[:, 2] * 0.16 + frame[:, 1] * 0.03, base + frame[:, 2] * 0.12 + frame[:, 1] * 0.03], 0.012, "Shell", rides, 10)
+            self.box(base + frame[:, 2] * 0.17 + frame[:, 1] * 0.03, (0.020, 0.045, 0.10), "Metal", rides, frame, 0.004)
+
+    def cinch(self, s, center, low, high, depth, front=False):
+        """Presses the cloth of a leg in under tight gear, so it does not come through when the knee bends."""
+        points = self.shell[0]
+        away = points[:, :2] - center
+        far = np.linalg.norm(away, axis=1)
+        inside = np.clip(np.minimum(points[:, 2] - low, high - points[:, 2]) / 0.012 + 1, 0, 1) * (far < 0.16) * (points[:, 0] * (1 if s == "l" else -1) > 0)
+        if front:
+            inside *= np.clip((-away[:, 1] / np.maximum(far, 1e-6) - 0.55) / 0.2, 0, 1)
+        points[:, :2] -= away / np.maximum(far, 1e-6)[:, None] * (np.minimum(depth, far * 0.3) * inside)[:, None]
 
     def leg_gear(self):
         for side, s in ((1, "l"), (-1, "r")):           # knee pads
@@ -603,15 +616,17 @@ class Soldier:
             grid = self.hug(angles, levels, self.legs[s], center)
             rows = []
             for r, z in enumerate(levels):
-                bulge = 0.004 + 0.012 * math.cos((r / 8 - 0.5) * math.pi)
+                bulge = 0.008 + 0.010 * math.cos((r / 8 - 0.5) * math.pi)
                 squeeze = 1 - 0.30 * abs(r / 8 - 0.5) * 2
                 rows.append([(center[0] + math.sin(a * squeeze) * (grid[r][c] + bulge), center[1] - math.cos(a * squeeze) * (grid[r][c] + bulge), z) for c, a in enumerate(angles)])
-            self.sheet(self.about(rows, center), 0.009, "Hard", f"calf_{s}")
+            self.sheet(self.about(rows, center), 0.009, "Hard", (self.rigid(1, f"calf_{s}") + self.rigid(1, f"thigh_{s}")) / 2)     # stays on the bent knee
             for z in (knee[2] + 0.055, knee[2] - 0.060):
                 ring = np.radians(np.arange(0, 360, 20))
-                size = self.hug(ring, [z + 0.012, z - 0.012], self.legs[s], center) + 0.002
+                size = self.hug(ring, [z + 0.012, z - 0.012], self.legs[s], center) + 0.003
                 self.sheet([[(center[0] + math.sin(a) * size[r][c], center[1] - math.cos(a) * size[r][c], h) for c, a in enumerate(ring)] for r, h in enumerate((z + 0.012, z - 0.012))],
-                           0.0035, "Strap", f"calf_{s}" if z < knee[2] else f"thigh_{s}", closed=True)
+                           0.0035, "Strap", "cloth", closed=True)
+                self.cinch(s, center, z - 0.012, z + 0.012, 0.011)
+            self.cinch(s, center, knee[2] - 0.066, knee[2] + 0.068, 0.012, front=True)
             hip = SPOT[f"thigh_{s}"]
             z = hip[2] - 0.245
             center = (hip[0] + (knee[0] - hip[0]) * 0.55, hip[1])
@@ -802,8 +817,8 @@ class Soldier:
             self.tube(path, [fat * (1 + 0.12 * math.sin(i * 1.7 + level)) for i in range(25)], "Scarf", "neck_01", 12)
 
     def braid(self):
-        hat_edge = self.crown[2] + 0.02
-        keep = lambda p: (p[:, 2] < hat_edge) & ((p[:, 1] > self.eyes[1] + 0.075) | (p[:, 2] < self.chin[2]))
+        hat_edge = self.crown[2] + (0.02 if self.look["head"] == "helmet" else -0.010)      # a soft hat sits closer to the head
+        keep = lambda p: (p[:, 2] < hat_edge) & ((p[:, 1] > self.eyes[1] + 0.094) | (p[:, 2] < self.chin[2]))
         self.clothes("hair", "braid01", "Hair", keep=keep)
 
     def build(self):

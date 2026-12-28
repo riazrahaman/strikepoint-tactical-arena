@@ -353,8 +353,10 @@ def car(m, kind="sedan", paint="PaintWhite", wreck=False, seed=1):
             x = rear + (front_foot - rear) * t
             look.tube((x, s * (foot + 0.005), waist), (rear_top + (front_top - rear_top) * t, s * (top + 0.005), roof - 0.03), 0.035, paint, 5)
         if kind == "van":
-            look.put([(1.60, s * (foot + 0.012), waist + 0.02), (0.75, s * (foot + 0.012), waist + 0.02), (0.75, s * (top + 0.05), roof - 0.35), (1.0, s * (top + 0.05), roof - 0.35)],
-                     [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)], glass)
+            half = (waist + roof - 0.05) / 2            # the side bulges in the middle, so the pane has two parts
+            pane = [(1.56, 0.62, foot + 0.018, waist + 0.05), (1.20, 0.62, (foot + top) / 2 + 0.057, half), (1.00, 0.62, (foot + 2.2 * top) / 3.2 + 0.034, half + (roof - half) * 0.60)]
+            for (x0, x1, y0, z0), (x2, x3, y1, z1) in zip(pane, pane[1:]):
+                look.put([(x0, s * y0, z0), (x1, s * y0, z0), (x3, s * y1, z1), (x2, s * y1, z1)], [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)], glass)
         wide = stations[3][1]
         axle = (stations[2][0] + 0.18, stations[6][0] - 0.22)
         for x in axle:

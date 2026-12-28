@@ -16,7 +16,7 @@ const near = new THREE.Vector3(), onLine = new THREE.Vector3(), segment = new TH
 
 export class Fighter {
   constructor(match, name, look, isPlayer = false) {
-    Object.assign(this, { match, name, look, isPlayer, kills: 0, deaths: 0, alive: false, bodies: null });
+    Object.assign(this, { match, name, look, isPlayer, kills: 0, deaths: 0, alive: false, bodies: null, remote: false, idle: false, life: 0 });     // remote: another device moves it
     this.at = new THREE.Vector3();
     this.speed = new THREE.Vector3();
     this.eyes = new THREE.Vector3();
@@ -30,7 +30,10 @@ export class Fighter {
     this.match.level.scene.add(this.body.group);
   }
 
-  spawn([x, y, z, yaw], now) {
+  spawn(spot, now) {
+    const [x, y, z, yaw] = this.spot = spot;
+    this.life++;                                    // tells states from before this start apart
+    this.target = null;
     this.at.set(x, y, z);
     this.speed.set(0, 0, 0);
     Object.assign(this, { yaw: yaw + PI / 2, pitch: 0, health: 100, alive: true, fellIn: false, grounded: true, crouching: false, tall: 1, protectedUntil: now + 1.5, lastHurt: -99, attacker: null, walked: 0 });
@@ -55,9 +58,13 @@ export class Fighter {
       if (!this.fellIn) this.body.update(dt);
       return;
     }
-    this.walk(dt);
+    if (this.idle) this.protectedUntil = now + 1.5;
+    if (this.remote) this.chase(dt, now);
+    else {
+      this.walk(dt);
+      this.useGun(dt, now);
+    }
     this.setEyes();
-    this.useGun(dt, now);
     this.pose(dt, now);
   }
 
@@ -87,6 +94,11 @@ export class Fighter {
       at.x = min(max(at.x, -half[0] + 0.4), half[0] - 0.4);
       at.z = min(max(at.z, -half[1] + 0.4), half[1] - 0.4);
     }
+    this.steps(dt);
+  }
+
+  steps(dt) {
+    const { speed, at } = this, { level } = this.match;
     if (this.grounded) {
       this.walked += Math.hypot(speed.x, speed.z) * dt;
       if (this.walked > (this.sprinting ? 2.1 : 1.65)) {
@@ -94,6 +106,33 @@ export class Fighter {
         this.match.sound.play(level.look.step, this.isPlayer ? null : at, (this.crouching ? 0.12 : this.sprinting ? 0.6 : 0.35) * (this.isPlayer ? 0.7 : 1), 0.9 + Math.random() * 0.2);
       }
     }
+  }
+
+  /** The latest from the device that moves this fighter. s: life, place, speed, yaw, pitch, ... */
+  follow(s, does) { this.target = { at: new THREE.Vector3(s[1], s[2], s[3]), speed: new THREE.Vector3(s[4], s[5], s[6]), yaw: s[7], pitch: s[8], does, age: 0 }; }
+
+  /** Glides after the latest news, and guesses on for a moment when there is none. */
+  chase(dt, now) {
+    const { target: t } = this;
+    this.raise(dt, now);
+    if (!t) return;
+    const { does } = t;
+    t.age += dt;
+    if (t.age < 0.3) t.at.addScaledVector(t.speed, dt);
+    this.speed.copy(t.speed);
+    if (this.at.distanceToSquared(t.at) > 9) this.at.copy(t.at);
+    else this.at.lerp(t.at, 1 - Math.exp(-14 * dt));
+    this.yaw += Math.atan2(Math.sin(t.yaw - this.yaw), Math.cos(t.yaw - this.yaw)) * (1 - Math.exp(-18 * dt));
+    this.pitch = ease(this.pitch, t.pitch, 18, dt);
+    this.crouching = does.crouch;
+    this.aiming = does.aim;
+    this.wish.sprint = does.sprint;
+    this.grounded = does.grounded;
+    this.tall = ease(this.tall, this.crouching ? 0.70 : 1, 11, dt);
+    if (does.slot !== this.slot) this.swap(does.slot, now);
+    if (does.reload && !this.reloading) { this.reloadEnds = now + this.gun.data.reload; this.match.sound.play('Reload', this.at, 0.6, 1); }
+    if (!does.reload || now > this.reloadEnds) this.reloadEnds = 0;
+    this.steps(dt);
   }
 
   canStand(level) {
@@ -151,8 +190,7 @@ export class Fighter {
   }
 
   useGun(dt, now) {
-    const { gun } = this, step = dt / gun.data.aimTime, wants = this.aiming && !this.reloading && now > this.swapEnds;
-    this.aimAmount = min(max(this.aimAmount + (wants ? step : -step), 0), 1);
+    this.raise(dt, now);
     if (this.reloading && now >= this.reloadEnds) this.finishReload(now);
     if (this.trigger) this.fire(now);
     if (this.climb > 0 && now > this.nextShot) {
@@ -160,6 +198,12 @@ export class Fighter {
       this.pitch -= back;
       this.climb -= back;
     }
+  }
+
+  /** Raising the sights. */
+  raise(dt, now) {
+    const step = dt / this.gun.data.aimTime, wants = this.aiming && !this.reloading && now > this.swapEnds;
+    this.aimAmount = min(max(this.aimAmount + (wants ? step : -step), 0), 1);
   }
 
   fire(now) {
@@ -266,27 +310,36 @@ export class Fighter {
 
   hurt(amount, by, head, way, now) {
     if (!this.alive || now < this.protectedUntil) return;
-    this.health = max(0, this.health - amount);
+    const health = max(0, this.health - amount), killed = health <= 0;
+    this.health = health;
+    this.match.net?.hurt(this, by, head, way, killed);
+    this.struckBy(health, by, head, way, now, killed, by.gun.id);
+  }
+
+  /** What being hit looks like. The host has already decided what it did. */
+  struckBy(health, by, head, way, now, killed, gun) {
+    this.health = health;
     this.lastHurt = now;
     this.attacker = by;
     this.body.flinch = 1;
-    if (by.isPlayer) this.match.hud.hit(head, this.health <= 0);
+    if (by.isPlayer) this.match.hud.hit(head, killed);
     if (this.isPlayer) this.match.hud.hurt(way, this.yaw);
-    if (this.health > 0) return;
+    if (!killed) return;
     this.alive = false;
     this.trigger = this.aiming = false;
     this.body.die(a.copy(way).applyAxisAngle(UP, -this.yaw));
-    this.match.killed(this, by, by.gun.data.name, head);
+    this.match.killed(this, by, GUNS[gun].name, head);
   }
 
-  fallIn() {
+  /** quiet: another device has already counted it. */
+  fallIn(quiet = false) {
     const wasAlive = this.alive;
     this.fellIn = true;
     this.health = 0;
     this.alive = this.trigger = this.aiming = false;
     this.body.group.visible = false;
     this.match.splash(this.at);
-    if (wasAlive) this.match.drowned(this);
+    if (wasAlive && !quiet) this.match.drowned(this);
   }
 }
 
