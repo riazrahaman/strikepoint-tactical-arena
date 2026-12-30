@@ -2,6 +2,7 @@
 import { credits, googleButton, GOOGLE_CLIENT_ID, level, me, playAsGuest, rank, save } from './account.js';
 import { GUNS } from './guns.js';
 import { MAPS } from './level.js';
+import { CODE } from './room.js';
 import { loadTables } from './looks.js';
 
 const SEASON_END = Date.UTC(2027, 2, 31);
@@ -20,7 +21,7 @@ const art = name => `assets/ui/${name}.webp`;
 
 export class Menu {
   constructor(actions) {
-    this.actions = actions;                         // play(), changed(), click(), invite(), leaveRoom(), picked()
+    this.actions = actions;                         // play(), changed(), click(), invite(), join(code), leaveRoom(), picked()
     this.page = 'home';
   }
 
@@ -107,7 +108,7 @@ export class Menu {
 
   front() {
     const section = (name, title, detail, page) => make('button.section', { onclick: () => this.go(page), 'data-key': page }, icon(name), make('b', {}, title), make('small', {}, detail));
-    const others = Object.keys(MAPS).filter(m => m !== this.map), names = this.room?.open ? this.room.names : [], ask = () => names.length ? this.go('squad') : this.invite();
+    const others = Object.keys(MAPS).filter(m => m !== this.map), names = this.room?.open ? this.room.names : [], ask = () => this.go('squad');
     return make('div.front', {},
       make('button.play', { onclick: () => this.play(), 'data-key': 'play' }, make('b', {}, 'PLAY'), make('span', {}, 'MATCHMAKING')),
       make('div.sections', {},
@@ -120,7 +121,7 @@ export class Menu {
         make('div.others', {}, ...others.map((m, i) => make(`button.box${i ? '' : '.lit'}`, { onclick: () => this.pick({ map: m }), 'data-key': `map${i}`, disabled: this.follows }, MAPS[m].short.toUpperCase()))),
         make('button.start', { onclick: () => this.play(), 'data-key': 'start' }, make('b', {}, this.follows ? 'WAITING FOR HOST' : 'START MATCH'), make('span', {}, make(`span${this.follows ? '' : '.faint'}`, {}, icon('Clock'), 'SEARCHING'), make(`span${this.follows ? '.faint' : ''}`, {}, icon('Target'), 'READY')))),
       make('section.squad.corners', {}, make('h2', {}, 'SQUAD ', make('small', {}, `(${names.length || 1} / 4)`)),
-        ...[0, 1, 2].map(i => { const name = names.filter((_, k) => k !== this.mine)[i]; return make(`button.square${name ? '.friend' : ''}`, { onclick: ask, 'aria-label': name ?? 'Invite a friend', title: name ?? '' }, name ? make('b', {}, name.slice(0, 2).toUpperCase()) : icon('Plus')); }), make('button.box.lit', { onclick: () => this.follows ? this.go('squad') : this.invite(), 'data-key': 'invite' }, icon('Invite'), this.invited ?? 'INVITE FRIENDS')));
+        ...[0, 1, 2].map(i => { const name = names.filter((_, k) => k !== this.mine)[i]; return make(`button.square${name ? '.friend' : ''}`, { onclick: ask, 'aria-label': name ?? 'Invite a friend', title: name ?? '' }, name ? make('b', {}, name.slice(0, 2).toUpperCase()) : icon('Plus')); }), make('button.box.lit', { onclick: ask, 'data-key': 'invite' }, icon('Invite'), this.room?.code && this.room.hosting ? `CODE: ${this.room.code}` : 'INVITE FRIENDS')));
   }
 
   foot() {
@@ -174,7 +175,7 @@ export class Menu {
     if (this.follows) return ['MAP SELECTION', make('p', {}, 'The host of your squad chooses the map and the rules.')];
     return ['MAP SELECTION', ...Object.entries(MAPS).map(([id, m]) => make(`button.card.wide${id === me.map ? '.chosen' : ''}`, { onclick: () => this.pick({ map: id }), 'data-key': id }, make('img', { src: art(m.art), alt: '' }), make('span', {}, make('b', {}, m.name), make('small', {}, m.detail)), make('em', {}, id === me.map ? 'SELECTED' : 'CHOOSE'))),
       make('h4', {}, 'MATCH RULES'), set('Kills to win', 'kills', [[10, '10'], [25, '25'], [50, '50']]), set('Time', 'seconds', [[300, '5 MIN'], [600, '10 MIN'], [900, '15 MIN']]),
-      set('Computer players', 'bots', [[3, '3'], [5, '5'], [7, '7']]), set('Falling in the water', 'penalty', [[false, 'NO PENALTY'], [true, 'COSTS A KILL']]), make('p', {}, 'Friends in your squad take the places of computer players.')];
+      set('Computer players', 'bots', [[3, '3'], [5, '5'], [7, '7']]), set('Falling in the water', 'penalty', [[false, 'NO PENALTY'], [true, 'COSTS A KILL']]), make('p', {}, 'Computer players are only there when you play alone. With friends it is just you and them.')];
   }
 
   passPage() {
@@ -191,14 +192,34 @@ export class Menu {
   }
 
   squadPage() {
-    const { room } = this, text = this.invited ?? 'INVITE FRIENDS';
-    if (!room?.open) return ['SQUAD', make('p', {}, 'Play with up to three friends, on any mix of phones, tablets and computers. Send them your link: whoever opens it joins your squad.'), make('button.box.gold', { onclick: () => this.invite(), 'data-key': 'ask' }, text)];
+    const { room } = this;
+    if (!room?.open) return ['PLAY WITH FRIENDS', make('h4', {}, 'HAVE A CODE?'), this.codeBox(), make('h4', {}, 'OR INVITE FRIENDS'),
+      make('p', {}, `Get a ${CODE}-letter code and tell it to up to three friends. They open the game on any phone, tablet or computer, press Invite Friends and type it in.`),
+      make('button.box.gold', { onclick: () => this.invite(), 'data-key': 'ask' }, 'GET A CODE')];
     if (room.state !== 'on') return ['SQUAD', make('p', {}, 'Connecting ...')];
-    return ['SQUAD', ...room.names.map((name, i) => make(`div.line${i === this.mine ? '.you' : ''}`, {}, name, make('small', {}, i ? i === this.mine ? 'YOU' : 'READY' : 'HOST'))),
-      make('p', {}, this.follows ? `${room.names[0] ?? 'The host'} chooses the map and starts the match. You will be taken there.` : room.names.length > 1 ? 'Start the match when everyone is here. Keep this page open: the match runs on your device.' : 'Waiting for friends to open your link. Keep this page open.'),
-      this.follows ? null : make('input.link', { type: 'text', readOnly: true, value: room.link, 'aria-label': 'Your link', onclick: e => e.target.select() }),
-      this.follows ? null : make('button.box.lit', { onclick: () => this.invite(), 'data-key': 'ask' }, text), this.follows ? null : make('button.box.gold', { onclick: () => this.play(), 'data-key': 'go' }, 'START MATCH'),
-      make('button.box', { onclick: () => { this.actions.leaveRoom(); this.go('home'); }, 'data-key': 'quit' }, this.follows ? 'LEAVE THE SQUAD' : 'CLOSE THE SQUAD')].filter(Boolean);
+    const people = room.names.map((name, i) => make(`div.line${i === this.mine ? '.you' : ''}`, {}, name, make('small', {}, i ? i === this.mine ? 'YOU' : 'READY' : 'HOST')));
+    const leave = make('button.box', { onclick: () => { this.actions.leaveRoom(); this.go('home'); }, 'data-key': 'quit' }, this.follows ? 'LEAVE THE SQUAD' : 'CLOSE THE SQUAD');
+    if (this.follows) return ['SQUAD', ...people, make('p', {}, `${room.names[0] ?? 'The host'} chooses the map and starts the match. You will be taken there.`), leave];
+    const together = room.names.length > 1;
+    return ['SQUAD', make('div.code', { 'aria-label': `Code ${[...room.code].join(' ')}` }, ...[...room.code].map(letter => make('b', {}, letter))),
+      make('p', {}, 'Tell your friends this code. They press Invite Friends and type it in.'), ...people,
+      make('p', {}, together ? 'Start when everyone is here. Keep this page open: the match runs on your device.' : 'Waiting for friends. Keep this page open.'),
+      ...together ? [make('button.box.gold', { onclick: () => this.play(), 'data-key': 'go' }, 'START MATCH')] : [], leave];
+  }
+
+  /** Where a friend types the code. */
+  codeBox() {
+    const box = make('input', { type: 'text', maxLength: CODE, placeholder: 'ABCD', value: this.typed ?? '', 'aria-label': `The ${CODE}-letter code of your friend`, autocomplete: 'off', autocapitalize: 'characters', spellcheck: false, 'data-key': 'code' });
+    const go = make('button.box.gold', { type: 'submit', disabled: box.value.length < CODE }, 'JOIN');
+    box.oninput = () => {
+      this.typed = box.value = box.value.toUpperCase().replace(/[^A-Z]/g, '');
+      go.disabled = box.value.length < CODE;
+    };
+    return make('form.join', { onsubmit: e => {
+      e.preventDefault();
+      this.actions.click();
+      if (box.value.length === CODE) this.actions.join(box.value).then(() => { if (this.room?.open) this.typed = ''; });
+    } }, box, go);
   }
 
   settingsPage() { return ['SETTINGS', ...this.settings()]; }
@@ -220,16 +241,7 @@ export class Menu {
 
   async invite() {
     this.actions.click();
-    let url;
-    try { url = await this.actions.invite(); } catch { return this.notice('No connection', 'Inviting friends needs the internet. Check your connection and try again.'); }
-    if (this.page !== 'squad') this.go('squad');
-    try {
-      if (navigator.share) return await navigator.share({ title: 'Strikepoint: Tactical Arena', url });
-      await navigator.clipboard.writeText(url);
-      this.invited = 'LINK COPIED';
-    } catch { return; }
-    this.draw();
-    setTimeout(() => { this.invited = null; if ($('cover').hidden) this.refresh(); }, 2200);
+    try { await this.actions.invite(); } catch { this.notice('No connection', 'Inviting friends needs the internet. Check your connection and try again.'); }
   }
 
   cover(kind, ...content) {
