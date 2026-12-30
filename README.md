@@ -22,7 +22,7 @@ You need Unreal Engine 5.9, Visual Studio 2026 with the C++ game workload, and G
 - `Source/Strikepoint`: game rules, weapons, bots, water hazard and HUD in C++
 - `SourceArt`: Blender files, exported meshes and the scripts that build the Unreal content
 - `Config`: project settings
-- `play`: the browser version (three.js). `npm install && npm run build` makes `game.js`. `SourceArt/Scripts/sp_web_export.py` makes its models from the same Blender files, and `npm run maps` prepares the bots' paths and the light. Friends join through an invite link, up to four players: the host's browser runs the match and the others connect to it directly (WebRTC). PeerJS's free public server introduces them, so there is no game server to run
+- `play`: the browser version (three.js). `npm install && npm run build` makes `game.js`. `SourceArt/Scripts/sp_web_export.py` makes its models from the same Blender files, and `npm run maps` prepares the bots' paths and the light. Friends join by typing the four-letter code of the host, up to four players and no bots: the host's browser runs the match and the others connect to it directly (WebRTC). PeerJS's free public server introduces them, so there is no game server to run
 
 ## Controls
 

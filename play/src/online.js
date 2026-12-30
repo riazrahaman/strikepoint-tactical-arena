@@ -1,5 +1,5 @@
 // Keeps one match the same on every device. Each device moves its own player and decides what its shots hit.
-// The host's device moves the bots and has the last word on health, kills, starts and the clock.
+// The host's device has the last word on health, kills, starts and the clock.
 import * as THREE from 'three';
 import { RULES } from './match.js';
 
@@ -15,7 +15,9 @@ export class Online {
 
   /** On the host: which seat plays which fighter. */
   seat(seats) { seats.forEach((s, i) => this.owners.set(s, i + 1)); }
-  index(fighter) { return this.match.fighters.indexOf(fighter); }
+  /** Everyone who started, in the same order on every device, also those who have left since. */
+  get all() { return this.everyone ??= [...this.match.fighters]; }
+  index(fighter) { return this.all.indexOf(fighter); }
   send(data, seat) { this.room.send(data, seat); }
 
   // ---------------------------------------------------------------- where everyone is
@@ -25,7 +27,7 @@ export class Online {
     this.next = RATE;
     const { match } = this;
     if (!this.hosting) return this.send({ t: 'me', s: this.state(match.player) });
-    this.send({ t: 'all', s: match.fighters.map(f => this.state(f)) });
+    this.send({ t: 'all', s: this.all.map(f => this.state(f)) });
     if ((this.nextScore -= RATE) > 0) return;
     this.nextScore = 0.4;
     this.score();
@@ -33,7 +35,7 @@ export class Online {
 
   score() {
     const { match } = this;
-    this.send({ t: 'score', k: match.fighters.map(f => f.kills), d: match.fighters.map(f => f.deaths), h: match.fighters.map(f => round(f.health)), n: match.fighters.map(f => f.name), phase: match.phase, left: short(match.ends - match.time) });
+    this.send({ t: 'score', k: this.all.map(f => f.kills), d: this.all.map(f => f.deaths), h: this.all.map(f => round(f.health)), n: this.all.map(f => f.name), phase: match.phase, left: short(match.ends - match.time) });
   }
 
   state(f) {
@@ -60,12 +62,12 @@ export class Online {
   ready() {
     if (!this.hosting) return this.send({ t: 'ready' });
     const here = new Set(this.owners.values());
-    this.match.fighters.forEach((f, i) => { if (f.remote && !here.has(i)) this.match.takeOver(f); });       // left while it loaded
+    this.all.forEach((f, i) => { if (f.remote && !here.has(i)) this.gone(f); });       // left while it loaded
     for (const seat of this.early) this.greet(seat);
   }
 
   greet(seat) {
-    for (const f of this.match.fighters) this.spawn(f, seat);
+    for (const f of this.all) this.match.fighters.includes(f) ? this.spawn(f, seat) : this.send({ t: 'gone', i: this.index(f) }, seat);
     this.score();
   }
 
@@ -78,7 +80,7 @@ export class Online {
   }
 
   fromGuest(data, seat) {
-    const { match } = this, f = match.fighters[this.owners.get(seat)];
+    const { match } = this, f = this.all[this.owners.get(seat)];
     if (!f) return;
     if (data.t === 'me') this.take(f, data.s);
     else if (data.t === 'ready') this.greet(seat);
@@ -88,29 +90,30 @@ export class Online {
       match.shoot(f, read(data.a).normalize().clone());
       for (const other of this.owners.keys()) if (other !== seat) this.send({ t: 'shot', i: this.index(f), a: data.a }, other);
     } else if (data.t === 'hit') {
-      const victim = match.fighters[data.v], { data: gun } = f.gun;
+      const victim = this.all[data.v], { data: gun } = f.gun;
       if (victim && victim !== f && match.fighting) victim.hurt(number(data.d, 0, gun.damage * gun.pellets * gun.head), f, !!data.head, read(data.a).clone(), match.time);
     } else if (data.t === 'fell') f.fallIn();
   }
 
   fromHost(data) {
-    const { match } = this, f = match.fighters[data.i];
-    if (data.t === 'all') data.s?.forEach?.((s, i) => this.take(match.fighters[i], s));
+    const { match } = this, f = this.all[data.i];
+    if (data.t === 'all') data.s?.forEach?.((s, i) => this.take(this.all[i], s));
     else if (data.t === 'shot') { if (f?.remote && f.alive) match.shoot(f, read(data.a).normalize().clone()); }
+    else if (data.t === 'gone') { if (f?.remote) match.remove(f); }
     else if (data.t === 'spawn') {
       if (!f || !Array.isArray(data.spot) || !data.spot.every(Number.isFinite)) return;
       f.spawn(data.spot, match.time);
       f.life = data.life;
       if (f.isPlayer) match.hud.back();
     } else if (data.t === 'hurt') {
-      const victim = match.fighters[data.v], by = match.fighters[data.by];
+      const victim = this.all[data.v], by = this.all[data.by];
       if (victim?.alive && by) victim.struckBy(number(data.h, 0, 100), by, !!data.head, read(data.a).clone(), match.time, !!data.killed, by.look.guns[data.gun ? 1 : 0]);
     } else if (data.t === 'fell') {
       if (!f) return;
       if (f.remote) f.fallIn(true);
-      match.fellNews(f, match.fighters[data.by]);
+      match.fellNews(f, this.all[data.by]);
     } else if (data.t === 'score') {
-      match.fighters.forEach((g, i) => {
+      this.all.forEach((g, i) => {
         g.kills = number(data.k?.[i], -999, 999);
         g.deaths = number(data.d?.[i], 0, 999);
         if (g.isPlayer && g.alive) g.health = max(number(data.h?.[i], 0, 100), 1);
@@ -121,11 +124,17 @@ export class Online {
     } else if (data.t === 'end' && match.phase !== 'ended') match.finish();
   }
 
-  /** A friend has gone: the computer plays on in their place. */
+  /** A friend has left. The match goes on for as long as there are two. */
   left(seat) {
-    const f = this.match.fighters[this.owners.get(seat)];
+    const i = this.owners.get(seat);
     this.owners.delete(seat);
-    if (f && this.match.phase !== 'loading') this.match.takeOver(f);
+    if (i !== undefined && this.match.phase !== 'loading') this.gone(this.all[i]);
+  }
+
+  gone(f) {
+    this.match.remove(f);
+    this.send({ t: 'gone', i: this.index(f) });
+    if (this.match.fighters.length < 2 && this.match.fighting) this.match.finish();
   }
 }
 export const cleanRules = r => ({ ...RULES, kills: number(r?.kills, 1, 100), seconds: number(r?.seconds, 60, 3600), bots: round(number(r?.bots, 0, 7)), penalty: !!r?.penalty });

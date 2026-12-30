@@ -4,7 +4,9 @@ import { Peer } from 'peerjs';
 import { GUNS } from './guns.js';
 
 export const SEATS = 4;
-const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', PLACE = 'strikepoint-arena-', BEAT = 2000, LOST = 12000;
+// Four letters, easy to say and to type. Without I and O, which look like digits
+export const CODE = 4;
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', PLACE = 'strikepoint-arena-', BEAT = 2000, LOST = 12000;
 const known = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);
 
 /** What another device says about its player, reduced to what can be right. */
@@ -18,13 +20,12 @@ function cleanCard(card, operators) {
 }
 
 export class Room {
-  /** on: { changed(), start(setup), message(data, seat), left(seat), ended(why) } */
+  /** on: { changed(), joined(name), start(setup), message(data, seat), left(seat), ended(why) } */
   constructor(operators, on) {
     Object.assign(this, { operators, on, code: null, hosting: false, state: 'off', seats: [], map: null });
   }
 
   get open() { return this.state !== 'off'; }
-  get link() { return `${location.origin}${location.pathname}#join=${this.code}`; }
   get names() { return this.hosting ? [this.card.name, ...this.seats.map(s => s.card.name)] : this.list ?? []; }
 
   /** Opens a room for friends. */
@@ -32,8 +33,8 @@ export class Room {
     this.card = card;
     this.hosting = true;
     for (let tries = 0; ; tries++) {
-      this.code = Array.from(crypto.getRandomValues(new Uint8Array(8)), n => LETTERS[n % LETTERS.length]).join('');
-      try { await this.connect(PLACE + this.code); break; } catch (problem) { if (tries > 1 || problem.type !== 'unavailable-id') { this.close(); throw problem; } }
+      this.code = Array.from(crypto.getRandomValues(new Uint8Array(CODE)), n => LETTERS[n % LETTERS.length]).join('');
+      try { await this.connect(PLACE + this.code); break; } catch (problem) { if (tries > 6 || problem.type !== 'unavailable-id') { this.close(); throw problem; } }
     }
     this.state = 'on';
     this.peer.on('connection', line => this.welcome(line));
@@ -45,7 +46,7 @@ export class Room {
   async join(code, card) {
     this.card = card;
     this.hosting = false;
-    this.code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    this.code = String(code).toUpperCase().replace(/[^A-Z]/g, '').slice(0, CODE);
     try {
       await this.connect();
       await new Promise((ready, fail) => {
@@ -99,6 +100,7 @@ export class Room {
           seat.card = cleanCard(data.card, this.operators);
           if (fresh) this.seats.push(seat);
           this.tell();
+          if (fresh) this.on.joined(seat.card.name);
         } else if (seat.card && data.t !== 'beat') this.on.message(data, seat);
       });
       line.on('close', () => this.drop(seat));

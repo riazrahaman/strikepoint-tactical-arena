@@ -14,7 +14,7 @@ const pick = list => list[Math.floor(random() * list.length)];
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), muzzle = new THREE.Vector3(), way = new THREE.Vector3(), end = new THREE.Vector3(), side = new THREE.Vector3();
 
 export class Match {
-  /** choice: { map, rules, list: [{ name, operator, skin, guns: [primary, secondary] }], you }. The list has the people, bots fill up. net: see online.js */
+  /** choice: { map, rules, list: [{ name, operator, skin, guns: [primary, secondary] }], you }. The list has the people, or one person and the bots. net: see online.js */
   constructor(renderer, choice, hud, sound, sharp) {
     Object.assign(this, { renderer, choice, hud, sound, sharp, time: 0, phase: 'loading', fighters: [], bots: [], waiting: [], zoom: 0, net: null, rules: choice.rules });
     this.eye = new THREE.Vector3();
@@ -108,14 +108,14 @@ export class Match {
 
   fellNews(victim, by) { this.hud.feed(by ? `${by.name} knocked ${victim.name} into the water` : `${victim.name} fell in the water`, victim.isPlayer || !!by?.isPlayer); }
 
-  /** The computer plays on for someone who left. */
-  takeOver(fighter) {
-    this.hud.feed(`${fighter.name} has left`, false);
-    Object.assign(fighter, { remote: false, idle: false, name: `${fighter.name.slice(0, 12)} bot` });
-    fighter.pull(false);
-    const bot = new Bot(this, fighter);
-    bot.reset(this.time);
-    this.bots.push(bot);
+  /** Someone has left the match. */
+  remove(fighter) {
+    if (!this.fighters.includes(fighter)) return;
+    if (this.phase !== 'ended') this.hud.feed(`${fighter.name} has left`, false);
+    fighter.alive = false;
+    fighter.body.group.removeFromParent();
+    this.fighters = this.fighters.filter(f => f !== fighter);
+    this.waiting = this.waiting.filter(it => it.fighter !== fighter);
   }
 
   score(by) {

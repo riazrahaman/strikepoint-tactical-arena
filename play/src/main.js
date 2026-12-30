@@ -18,7 +18,7 @@ let renderer, match, paused = false, last = 0, scale = 1, slow = 0, count = 0;
 const menu = new Menu({
   play, click: () => { sound.wake(); sound.load(['Click']).then(() => sound.play('Click', null, 0.4)); },
   changed: () => { sound.setVolume(me.volume); if (match) resize(); },
-  invite, leaveRoom: () => room?.close(), picked: () => room?.open && room.update(card(), me.map),
+  invite, join, leaveRoom: () => room?.close(), picked: () => room?.open && room.update(card(), me.map),
 });
 
 // ------------------------------------------------------------------ friends
@@ -26,36 +26,48 @@ const menu = new Menu({
 let room;
 const card = () => ({ name: me.name || 'You', operator: me.operator, skin: menu.skin, guns: [...me.guns] });
 
+/** Ends what is going on, also a match that is still loading, and says why. */
+function breakOff(...why) {
+  if (match) home();
+  if (starting) stopped = why;
+  else menu.notice(...why);
+}
+
 async function openRoom() {
   const { operators } = await loadTables();
   return menu.room = room ??= new Room(operators, {
     changed: () => menu.refresh(),
+    joined: name => match && match.phase !== 'loading' && hud.message(`${name} is in your squad and waits for the next match`, 4),
     start: setup => play(setup),
     message: (data, seat) => {
       if (data.t !== 'stop') return match?.net?.message(data, seat);
-      if (match) home();
-      menu.notice('The host ended the match', 'You are still in the squad. The next match starts when the host starts it.');
+      if (match) breakOff('The host ended the match', 'You are still in the squad. The next match starts when the host starts it.');
     },
     left: seat => match?.net?.left(seat),
     ended: why => {
-      if (match) home();
-      menu.notice(why, 'You can play on by yourself, or ask for a new link.');
+      breakOff(why, 'You can play on by yourself, or join again with a new code.');
     },
   });
 }
 
-/** Opens a room if there is none yet, and gives its link. */
+/** Opens a room if there is none yet, and gives its code. */
 async function invite() {
   await openRoom();
   if (!room.open) await room.host(card());
   room.update(card(), me.map);
-  return room.link;
+  return room.code;
 }
 
-async function join() {
+/** A link with the code in it works too. */
+function followLink() {
   const code = new URLSearchParams(location.hash.slice(1)).get('join');
   if (!code) return;
   history.replaceState(null, '', location.pathname);
+  join(code);
+}
+addEventListener('hashchange', followLink);
+
+async function join(code) {
   if (match || starting) return;
   await openRoom();
   room.close();
@@ -66,10 +78,9 @@ async function join() {
     menu.go('squad');
   } catch (problem) {
     console.warn(problem);
-    menu.notice('That did not work', problem.type === 'peer-unavailable' ? 'This invitation is no longer open. Ask your friend for a new link.' : 'Some networks block direct connections. Try another Wi-Fi or mobile data, and open the link again.');
+    menu.notice('That did not work', problem.type === 'peer-unavailable' ? `There is no squad with the code ${code}. Check the letters with your friend. The host has to keep the game open.` : 'Some networks block direct connections. Try another Wi-Fi or mobile data, and type the code again.');
   }
 }
-addEventListener('hashchange', join);
 
 // ------------------------------------------------------------------ picture quality
 
@@ -106,11 +117,16 @@ function balance(dt) {
 
 // ------------------------------------------------------------------ playing
 
-let starting = false;
+let starting = false, stopped = null;
 /** setup: what the host sent, for a guest. */
 async function play(setup) {
   if (starting || (room?.open && !room.hosting && !setup)) return;
+  if (room?.hosting && !room.seats.length) {         // friends are on their way, so no match against the computer
+    if (match) home();
+    return menu.go('squad');
+  }
   starting = true;
+  stopped = null;
   sound.wake();
   if (matchMedia('(pointer: coarse)').matches && document.documentElement.requestFullscreen && !document.fullscreenElement) {
     // Phones: the whole screen, on its side. Browsers that refuse just stay as they are.
@@ -128,7 +144,8 @@ async function play(setup) {
     let list = setup?.list;
     if (!list) {
       const people = [card(), ...seats.map(s => ({ ...s.card, person: true }))];
-      list = [...people, ...Match.bots(await loadTables(), people, Math.max(rules.bots + 1 - people.length, 0))];
+      // Friends play against each other. Someone alone plays against the computer
+      list = seats.length ? people : [...people, ...Match.bots(await loadTables(), people, rules.bots)];
       seats.forEach((s, i) => room.send({ t: 'start', map, rules, list, you: i + 1 }, s));
     }
     match = new Match(renderer, { map, rules, list, you: setup?.you ?? 0 }, hud, sound, sharp());
@@ -138,7 +155,9 @@ async function play(setup) {
     }
     match.onEnd = ended;
     resize();
-    await match.load();
+    const loading = match;
+    await loading.load();
+    if (stopped || match !== loading) throw new Error('Stopped');
     resize();
     document.body.classList.add('playing');
     canvas.hidden = $('hud').hidden = false;
@@ -149,8 +168,13 @@ async function play(setup) {
     match.draw();                                   // the first picture takes longest, so it is made behind the loading screen
     menu.loading(1);
   } catch (problem) {
-    console.error(problem);
     match = null;
+    if (stopped) {
+      clearInterval(watch);
+      menu.loaded();
+      return menu.notice(...stopped);
+    }
+    console.error(problem);
     if (room?.open) room.close();
     menu.failed(() => play());
     return;
@@ -245,7 +269,7 @@ function home() {
 
 addEventListener('resize', resize);
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (match) { pause(); menu.failed(() => location.reload()); } });
-menu.open().then(join);
+menu.open().then(followLink);
 
 // For trying things out: play/#test exposes the pieces
 if (new URLSearchParams(location.hash.slice(1)).has('test')) Object.assign(window, { game: { get match() { return match; }, get renderer() { return renderer; }, menu, input, hud, get room() { return room; }, frame, sound, THREE, play, stop } });
