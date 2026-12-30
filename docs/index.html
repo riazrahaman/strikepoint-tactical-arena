@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Strikepoint: Tactical Arena</title>
-<meta name="description" content="A first-person arena shooter for Windows, set on a cargo ship at sea. Most kills wins, and falling in the water means a respawn. In development.">
+<meta name="description" content="A third-person arena shooter you can play in your browser, on phone, tablet or computer. Three maps, six operators, six weapons, and matches against bots or with friends.">
 <meta name="theme-color" content="#13222b">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Strikepoint: Tactical Arena">
-<meta property="og:description" content="A first-person arena shooter for Windows, set on a cargo ship at sea. In development.">
+<meta property="og:description" content="A third-person arena shooter you can play in your browser, on phone, tablet or computer. Three maps, six operators, six weapons, and matches against bots or with friends.">
 <meta property="og:url" content="https://riazrahaman.github.io/strikepoint-tactical-arena/">
-<meta property="og:image" content="https://riazrahaman.github.io/strikepoint-tactical-arena/assets/share.jpg">
-<meta property="og:image:alt" content="The Cargo Ship level blockout at sea">
+<meta property="og:image" content="https://riazrahaman.github.io/strikepoint-tactical-arena/docs/assets/share.jpg">
+<meta property="og:image:alt" content="A container ship at sea with stacked containers and yellow cranes">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -19,14 +19,15 @@
 <script type="module" src="assets/site.js"></script>
 </head>
 <body>
-<a class="skip" href="#rules">Skip to the game details</a>
+<a class="skip" href="#maps">Skip to the game details</a>
 
 <section class="hero">
-  <picture>
-    <source media="(max-width:820px)" srcset="assets/hero-phone.webp">
-    <img src="assets/hero.webp" alt="The Cargo Ship level: stacked containers, two yellow cranes and a white bridge on a dark sea">
-  </picture>
-  <canvas aria-hidden="true"></canvas>
+  <div class="stage">
+    <picture class="shot on" data-shot="ship">
+      <source media="(max-width:820px)" srcset="assets/view-phone.webp">
+      <img src="assets/view-ship.webp" width="1920" height="1080" fetchpriority="high" alt="A container ship at sea with stacked containers, two yellow cranes and a white bridge">
+    </picture>
+  </div>
 
   <header class="top">
     <a class="logo" href="./">
@@ -34,24 +35,25 @@
       Strikepoint
     </a>
     <nav aria-label="Sections">
+      <a href="#maps">Maps</a>
       <a href="#rules">Rules</a>
       <a href="#weapons">Weapons</a>
       <a href="#controls">Controls</a>
-      <a href="#next">What’s next</a>
       <a href="https://github.com/riazrahaman/strikepoint-tactical-arena">Source code</a>
     </nav>
   </header>
 
   <div class="pitch">
     <h1>Strikepoint <span>Tactical Arena</span></h1>
-    <p>A first-person arena shooter on a cargo ship at sea. Most kills wins. Fall in the water and you respawn.</p>
+    <p>A third-person arena shooter on a cargo ship, in an abandoned city and downtown. Most kills wins. Fall in the water and you respawn.</p>
     <div class="get">
-      <a class="btn" href="https://github.com/riazrahaman/strikepoint-tactical-arena/releases">
-        <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M11 2v12M5.5 9 11 14.5 16.5 9M2 19.5h18"/></svg>
-        <span>Windows releases on GitHub</span>
-      </a>
-      <p>The game is still being built, so there’s nothing to download yet.</p>
-    </div>
+        <a class="btn" href="../play/">
+          <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 2.5v17L19.5 11z" fill="currentColor"/></svg>
+          Play in your browser
+        </a>
+        <a class="btn quiet win" href="https://github.com/riazrahaman/strikepoint-tactical-arena/releases">Windows version</a>
+        <p>Free, on phone, tablet or computer. <span class="win-note">The Windows version isn’t out yet.</span></p>
+      </div>
   </div>
 
   <div class="views" role="group" aria-label="Look around the ship">
@@ -61,18 +63,42 @@
     <button type="button" data-view="bridge" aria-pressed="false">Bridge</button>
     <button type="button" data-view="helipad" aria-pressed="false">Helipad</button>
     <button type="button" class="jump">Go overboard</button>
-    <small>This is the level’s early blockout, lit for this page. It isn’t gameplay.</small>
+    <small>These are renders, not gameplay. Screenshots are just below.</small>
   </div>
   <div class="under" role="status"><strong>Respawning</strong><span>Water hazard</span></div>
 </section>
 
 <main>
+<section class="band maps" id="maps">
+  <div class="in">
+    <h2>Three maps to fight over</h2>
+    <figure>
+      <img src="assets/game-cargo-ship.webp" width="1280" height="720" alt="An operator fires at a bot in the side lane, between stacked containers and the sea">
+      <figcaption><h3>Cargo Ship</h3><p>Tight container lanes, stairs up to the roofs, and open sea past every gap in the rail.</p></figcaption>
+    </figure>
+    <div class="two">
+      <figure>
+        <img src="assets/game-abandoned-city.webp" width="1280" height="720" loading="lazy" alt="An operator fires at a bot in an overgrown yard with ruined buildings behind">
+        <figcaption><h3>Abandoned City</h3><p>Ruined blocks, a collapsed overpass and a canal you can fall into.</p></figcaption>
+      </figure>
+      <figure>
+        <img src="assets/game-normal-city.webp" width="1280" height="720" loading="lazy" alt="An operator fires at a bot across a brick plaza with a fountain">
+        <figcaption><h3>Normal City</h3><p>A clean downtown with a plaza, a parking garage and a station overhead.</p></figcaption>
+      </figure>
+    </div>
+    <p class="note">Screenshots from the browser version.</p>
+  </div>
+</section>
+
 <section class="band rules" id="rules">
   <div class="in">
     <h2 class="score">First to 25 kills, or the most after 10 minutes.</h2>
     <dl class="facts">
       <div><dt>Mode</dt><dd>Free-for-all deathmatch. Everyone is a target.</dd></div>
-      <div><dt>Opponents</dt><dd>Five bots, so you can play on your own and offline.</dd></div>
+      <div><dt>Friends</dt><dd>Press Invite Friends for a four-letter code and tell it to up to three friends. They press Invite Friends and type it in, on any phone, tablet or computer.</dd></div>
+      <div><dt>Bots</dt><dd>Only when you play alone, five by default. With friends it’s just you and them.</dd></div>
+      <div><dt>Your rules</dt><dd>Choose 10, 25 or 50 kills, 5, 10 or 15 minutes, and 3, 5 or 7 bots. The usual match is 25 kills and 10 minutes.</dd></div>
+      <div><dt>Operators</dt><dd>Six to choose from, with 15 free skins. They differ in looks only.</dd></div>
       <div><dt>Tie</dt><dd>60 seconds of sudden death. The next kill by a tied leader wins.</dd></div>
       <div><dt>Respawn</dt><dd>Three seconds after a death, with a moment of protection that ends when you fire.</dd></div>
     </dl>
@@ -82,38 +108,57 @@
 <section class="band water">
   <div class="in">
     <h2>Going overboard costs you your position, not your score.</h2>
-    <p>You’re back on deck in a second and a half, with no death counted. The exception: if someone hit you in the five seconds before you fell, they get the kill.</p>
+    <p>You’re back in the match in a second and a half, with no death counted. The exception: if someone hit you in the five seconds before you fell, they get the kill. You can also choose a rule where falling in costs you a kill.</p>
   </div>
 </section>
 
 <section class="band arms" id="weapons">
   <div class="in">
-    <h2>One rifle, one shotgun</h2>
-    <article class="gun">
-      <img src="assets/m4a1.webp" width="1463" height="531" loading="lazy" alt="Black M4A1 carbine with a holographic sight, seen from the right">
-      <div>
+    <h2>Six weapons, two at a time</h2>
+    <p class="lead">Carry one primary and one secondary.</p>
+    <h3 class="kind">Primary</h3>
+    <div class="guns">
+      <article>
+        <img src="assets/m4a1.webp" width="1463" height="531" loading="lazy" alt="Black carbine with a holographic sight">
         <h3>M4A1 Tactical Carbine</h3>
-        <p>For the long lanes along the rails. Four body shots put a player down.</p>
-        <dl>
-          <div><dt>Fire</dt><dd>Full auto, 750 a minute</dd></div>
-          <div><dt>Magazine</dt><dd>30 rounds</dd></div>
-          <div><dt>Full damage up to</dt><dd>30 m</dd></div>
-        </dl>
-      </div>
-    </article>
-    <article class="gun">
-      <img src="assets/shotgun.webp" width="1531" height="470" loading="lazy" alt="Black 12-gauge shotgun with a red dot sight, seen from the right">
-      <div>
+        <p>The all-rounder. Four body shots put a player down.</p>
+        <dl><div><dt>Fire</dt><dd>Full auto, 750 a minute</dd></div><div><dt>Magazine</dt><dd>30 rounds</dd></div></dl>
+      </article>
+      <article>
+        <img src="assets/dmr.webp" width="1520" height="461" loading="lazy" alt="Tan rifle with a scope, a suppressor and a folded bipod">
+        <h3>DMR-762 Recon Rifle</h3>
+        <p>One tap per shot for the long lanes. Two body shots are enough.</p>
+        <dl><div><dt>Fire</dt><dd>Semi-auto, 280 a minute</dd></div><div><dt>Magazine</dt><dd>20 rounds</dd></div></dl>
+      </article>
+      <article>
+        <img src="assets/lmg.webp" width="1524" height="476" loading="lazy" alt="Green and black machine gun with an ammo box under it">
+        <h3>LMG-249 Heavy Support</h3>
+        <p>A hundred rounds before you need to reload, and then five long seconds.</p>
+        <dl><div><dt>Fire</dt><dd>Full auto, 800 a minute</dd></div><div><dt>Magazine</dt><dd>100 rounds</dd></div></dl>
+      </article>
+      <article>
+        <img src="assets/sniper.webp" width="1522" height="468" loading="lazy" alt="Green sniper rifle with a large scope">
+        <h3>.338 Bolt-Action Sniper Rifle</h3>
+        <p>One hit is enough at close and medium range. Miss, and you work the bolt.</p>
+        <dl><div><dt>Fire</dt><dd>Bolt action, 42 a minute</dd></div><div><dt>Magazine</dt><dd>5 rounds</dd></div></dl>
+      </article>
+    </div>
+    <h3 class="kind">Secondary</h3>
+    <div class="guns">
+      <article>
+        <img src="assets/mp9.webp" width="1133" height="552" loading="lazy" alt="Compact black submachine gun with a long magazine and a suppressor">
+        <h3>MP9-C Submachine Gun</h3>
+        <p>The fastest gun here. Best within 15 metres.</p>
+        <dl><div><dt>Fire</dt><dd>Full auto, 950 a minute</dd></div><div><dt>Magazine</dt><dd>30 rounds</dd></div></dl>
+      </article>
+      <article>
+        <img src="assets/shotgun.webp" width="1531" height="470" loading="lazy" alt="Black shotgun with a red dot sight">
         <h3>12GA Breacher Shotgun</h3>
-        <p>For corners between containers. One shell is enough up close if every pellet lands.</p>
-        <dl>
-          <div><dt>Fire</dt><dd>Semi-auto, 8 pellets</dd></div>
-          <div><dt>Loaded</dt><dd>7 shells</dd></div>
-          <div><dt>Full damage up to</dt><dd>8 m</dd></div>
-        </dl>
-      </div>
-    </article>
-    <p class="note">These are renders of the game’s own weapon models. The numbers may change before release.</p>
+        <p>For corners. One shell is enough up close if every pellet lands.</p>
+        <dl><div><dt>Fire</dt><dd>Semi-auto, 8 pellets</dd></div><div><dt>Magazine</dt><dd>7 shells</dd></div></dl>
+      </article>
+    </div>
+    <p class="note">Renders of the game’s weapon models, not gameplay. The numbers may change before release.</p>
   </div>
 </section>
 
@@ -131,51 +176,27 @@
       <li>Jump <span><kbd>Space</kbd></span></li>
       <li>Scoreboard <span><kbd>Tab</kbd></span></li>
     </ul>
-  </div>
-</section>
-
-<section class="band next" id="next">
-  <div class="in">
-    <h2>Two more maps are planned</h2>
-    <p class="lead">The first version has the cargo ship, one operator and two weapons. After that come these two cities, more operators and more weapons.</p>
-    <div class="maps">
-      <article>
-        <div class="pair">
-          <img src="assets/concept-abandoned-city-1.webp" width="291" height="364" loading="lazy" alt="Ruined brick buildings beside a canal with sunken barges and a crane">
-          <img src="assets/concept-abandoned-city-2.webp" width="290" height="364" loading="lazy" alt="A broken overpass with a stranded train between overgrown towers">
-        </div>
-        <h3>Abandoned City</h3>
-        <p>Ruined blocks and a collapsed overpass. The canal is the water hazard here.</p>
-        <small>Concept art, not from the game</small>
-      </article>
-      <article>
-        <div class="pair">
-          <img src="assets/concept-normal-city-1.webp" width="292" height="364" loading="lazy" alt="A fountain plaza and crossings between glass towers in daylight">
-          <img src="assets/concept-normal-city-2.webp" width="291" height="364" loading="lazy" alt="An elevated monorail station above a downtown street">
-        </div>
-        <h3>Normal City</h3>
-        <p>A clean downtown in daylight, with a fountain plaza, a parking garage and a monorail overhead.</p>
-        <small>Concept art, not from the game</small>
-      </article>
-    </div>
+    <p class="touch">On a phone or tablet, turn it sideways and use the stick and buttons on the screen. Gamepads work too.</p>
   </div>
 </section>
 
 <section class="band end" id="download">
   <div class="in">
     <div>
-      <h2>Get the game</h2>
+      <h2>Ready when you are</h2>
       <div class="get">
-        <a class="btn" href="https://github.com/riazrahaman/strikepoint-tactical-arena/releases">
-          <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M11 2v12M5.5 9 11 14.5 16.5 9M2 19.5h18"/></svg>
-          <span>Windows releases on GitHub</span>
+        <a class="btn" href="../play/">
+          <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 2.5v17L19.5 11z" fill="currentColor"/></svg>
+          Play in your browser
         </a>
-        <p>The game is still being built, so there’s nothing to download yet.</p>
+        <a class="btn quiet win" href="https://github.com/riazrahaman/strikepoint-tactical-arena/releases">Windows version</a>
+        <p>Free, on phone, tablet or computer. <span class="win-note">The Windows version isn’t out yet.</span></p>
       </div>
     </div>
     <div class="plain">
-      <p>You’ll need a Windows PC. The hardware requirements will be listed with the first release, once it has been tested.</p>
-      <p>You’ll be able to play as a guest. Signing in with Google is planned as an option, to show your own name and picture.</p>
+      <p>The browser version runs on this website, with nothing to install and no account. The first start downloads several megabytes, so give it a moment.</p>
+      <p>Playing with friends is new. Your devices connect directly to each other, and some strict networks block that. If joining fails, try another Wi-Fi or mobile data.</p>
+      <p>Both versions are still in development. Signing in with Google is planned as an option.</p>
     </div>
   </div>
 </section>
@@ -183,7 +204,8 @@
 
 <footer>
   <div class="in">
-    <p>Strikepoint: Tactical Arena, in development with Unreal Engine 5.</p>
+    <p>Strikepoint: Tactical Arena, in development.</p>
+    <a href="../play/">Play</a>
     <a href="https://github.com/riazrahaman/strikepoint-tactical-arena">Source code</a>
     <a href="fonts/OFL.txt">Font licence</a>
   </div>
