@@ -236,10 +236,10 @@ setInterval(() => {
 }, 100);
 
 function ended(order) {
-  const mine = order.find(f => f.isPlayer);
-  me.matches++;
+  const mine = order.find(f => f.isPlayer), alone = order.length < 2;     // everyone else has left: nobody won
+  if (!alone) me.matches++;
   me.kills += mine.kills;
-  if (mine.kills === order[0].kills) me.wins++;
+  if (!alone && mine.kills === order[0].kills) me.wins++;
   save();
   input.stop();
   hud.board(false);

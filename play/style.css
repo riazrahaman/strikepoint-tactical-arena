@@ -1,6 +1,6 @@
-@font-face { font-family: Rajdhani; font-weight: 500; font-display: block; src: url(assets/fonts/Rajdhani-Medium.woff2) format('woff2'); }
-@font-face { font-family: Rajdhani; font-weight: 600; font-display: block; src: url(assets/fonts/Rajdhani-SemiBold.woff2) format('woff2'); }
-@font-face { font-family: Rajdhani; font-weight: 700; font-display: block; src: url(assets/fonts/Rajdhani-Bold.woff2) format('woff2'); }
+@font-face { font-family: Rajdhani; font-weight: 500; font-display: swap; src: url(assets/fonts/Rajdhani-Medium.woff2) format('woff2'); }
+@font-face { font-family: Rajdhani; font-weight: 600; font-display: swap; src: url(assets/fonts/Rajdhani-SemiBold.woff2) format('woff2'); }
+@font-face { font-family: Rajdhani; font-weight: 700; font-display: swap; src: url(assets/fonts/Rajdhani-Bold.woff2) format('woff2'); }
 
 :root {
   --panel: rgba(28, 37, 43, .86); --panel-solid: #1a242b; --header: #333f46; --line: #465761;

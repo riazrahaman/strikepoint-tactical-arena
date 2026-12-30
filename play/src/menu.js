@@ -289,7 +289,7 @@ export class Menu {
   results(order, again, home) {
     const [first, second] = order, mine = order.findIndex(f => f.isPlayer), shared = first.kills === second?.kills && order[mine].kills === first.kills;
     const row = (cells, you) => make(`div.row${you ? '.mine' : ''}`, {}, ...cells.map(c => make('span', {}, String(c))));
-    this.cover('dialog', make('div.dialog', {}, make('h1', {}, shared ? 'SHARED WIN' : mine === 0 ? 'VICTORY' : `${first.name.toUpperCase()} WINS`),
+    this.cover('dialog', make('div.dialog', {}, make('h1', {}, order.length < 2 ? 'YOUR FRIENDS HAVE LEFT' : shared ? 'SHARED WIN' : mine === 0 ? 'VICTORY' : `${first.name.toUpperCase()} WINS`),
       make('div.scores', {}, row(['', 'Player', 'Kills', 'Deaths']), ...order.map((f, i) => row([i + 1, f.name, f.kills, f.deaths], f.isPlayer))), again ? make('button.box.gold', { onclick: again }, 'PLAY AGAIN') : make('p', {}, 'Waiting for the host to start the next match.'), make('button.box', { onclick: home }, 'HOME')));
   }
 }
