@@ -1,6 +1,6 @@
 // Who is playing, what they picked, and their record. Everything stays in this browser.
 const KEY = 'strikepoint';
-const FRESH = { name: '', google: false, matches: 0, wins: 0, kills: 0, map: 'M03', operator: 'OP01_Assault', skins: {}, guns: ['W01_M4A1', 'W06_Shotgun'], look: 1, volume: 0.8, invert: false, quality: 'auto', rules: { kills: 25, seconds: 600, bots: 5, penalty: false } };
+const FRESH = { name: '', google: false, matches: 0, wins: 0, kills: 0, map: 'M03', operator: 'OP01_Assault', skins: {}, guns: ['W01_M4A1', 'W06_Shotgun'], look: 1, volume: 0.8, invert: false, quality: 'auto', help: 'auto', rules: { kills: 25, seconds: 600, bots: 5, penalty: false } };
 
 function read() {
   try { return { ...FRESH, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { return { ...FRESH }; }

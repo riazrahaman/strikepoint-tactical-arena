@@ -1,10 +1,12 @@
 // Mouse and keyboard, touch, and gamepads. All of them move the same fighter.
 const { PI, min, max, hypot, abs } = Math;
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'crouch', ControlLeft: 'crouch' };
+// Aim help: how near the aim must be, how fast it leans in while firing, how much the view slows down
+const HELP = { off: null, soft: { gap: 0.085, pull: 6, slow: 0.7 }, strong: { gap: 0.13, pull: 9, slow: 0.55 } };
 
 export class Input {
   constructor(canvas, hud, settings) {
-    Object.assign(this, { canvas, hud, settings, on: false, held: {}, lookX: 0, lookY: 0, stick: { x: 0, y: 0 }, touching: matchMedia('(pointer: coarse)').matches, pads: {} });
+    Object.assign(this, { canvas, hud, settings, on: false, held: {}, lookX: 0, lookY: 0, stick: { x: 0, y: 0 }, touching: matchMedia('(pointer: coarse)').matches, pads: {}, free: false, wheel: 0 });
     this.listen();
   }
 
@@ -24,8 +26,8 @@ export class Input {
 
   capture() {
     if (this.touching || document.pointerLockElement) return;
-    const asked = this.canvas.requestPointerLock?.();
-    asked?.catch?.(() => {});
+    if (!this.canvas.requestPointerLock) { this.free = true; return; }
+    this.canvas.requestPointerLock()?.catch?.(() => {});
   }
 
   listen() {
@@ -34,6 +36,8 @@ export class Input {
       const { player, time } = this.match;
       if (KEYS[e.code]) { this.held[KEYS[e.code]] = true; if (KEYS[e.code] === 'crouch') this.crouched = !this.crouched; }
       else if (e.code === 'Space') this.jump();
+      else if (e.code === 'KeyF') player.pull(true);          // trackpads often ignore clicks while a key is held
+      else if (e.code === 'KeyE') this.aimed = !this.aimed;
       else if (e.code === 'KeyR') player.alive && player.reload(time);
       else if (e.code === 'KeyQ') player.alive && player.swap(1 - player.slot, time);
       else if (e.code === 'Digit1' || e.code === 'Digit2') player.alive && player.swap(+e.code.at(-1) - 1, time);
@@ -44,12 +48,13 @@ export class Input {
     });
     addEventListener('keyup', e => {
       if (KEYS[e.code]) this.held[KEYS[e.code]] = false;
+      if (e.code === 'KeyF' && this.on) this.match.player.pull(false);
       if (e.code === 'Tab') this.hud.board(false);
     });
     addEventListener('blur', () => { this.held = {}; this.match?.player.pull(false); });
     this.canvas.addEventListener('mousedown', e => {
       if (!this.on || this.touching) return;
-      if (!document.pointerLockElement) return this.capture();
+      if (!document.pointerLockElement) { this.capture(); if (!this.free) return; }
       if (e.button === 0) this.match.player.pull(true);
       if (e.button === 2) this.aimed = true;
     });
@@ -59,13 +64,27 @@ export class Input {
       if (e.button === 2) this.aimed = false;
     });
     addEventListener('mousemove', e => {
-      if (!this.on || document.pointerLockElement !== this.canvas || abs(e.movementX) > 400) return;     // some browsers jump now and then
+      this.cursor = e.clientX / innerWidth;
+      if (!this.on || this.touching || (document.pointerLockElement !== this.canvas && !this.free) || abs(e.movementX) > 400) return;     // some browsers jump now and then
       this.lookX += e.movementX * 0.0014;
       this.lookY += e.movementY * 0.0014;
     });
-    addEventListener('wheel', () => { const m = this.match; if (this.on && !this.touching && m.player.alive) m.player.swap(1 - m.player.slot, m.time); }, { passive: true });
+    addEventListener('wheel', e => {
+      const m = this.match;
+      if (!this.on || this.touching || !m.player.alive) return;
+      // One notch of a wheel swaps. Fingers resting on a trackpad do not
+      if (m.time - (this.wheeled ?? 0) > 0.3) this.wheel = 0;
+      this.wheeled = m.time;
+      this.wheel += abs(e.deltaY) * (e.deltaMode ? 33 : 1);
+      if (this.wheel < 90) return;
+      this.wheel = -400;
+      m.player.swap(1 - m.player.slot, m.time);
+    }, { passive: true });
     addEventListener('contextmenu', e => this.on && e.preventDefault());
+    // Some browsers refuse to hold the pointer. Then it stays visible, and the sides of the screen turn the view
+    document.addEventListener('pointerlockerror', () => { this.free = true; });
     document.addEventListener('pointerlockchange', () => {
+      if (document.pointerLockElement) this.free = false;
       if (!document.pointerLockElement && this.on && !this.touching) this.onPause?.();
     });
     // A tablet with a mouse, or a laptop with a touch screen: whatever was used last counts
@@ -170,8 +189,8 @@ export class Input {
     if (size > 1) { x /= size; y /= size; }
     // Closer views turn slower
     const zoom = 1 - me.aimAmount * (1 - me.gun.data.fov / 85) * 0.9, invert = this.settings.invert ? -1 : 1;
-    let slow = 1;
-    if (this.touching && me.alive && me.gun.data) slow = this.help(dt, m, me);
+    if (this.free && !this.touching && !document.pointerLockElement) this.lookX += (max(this.cursor - 0.92, 0) + min(this.cursor - 0.08, 0)) * 30 * dt;
+    const help = HELP[this.settings.help] ?? (this.settings.help === 'off' ? null : this.touching || pad ? HELP.strong : HELP.soft), slow = help && me.alive ? this.help(dt, m, me, help) : 1;
     me.yaw -= this.lookX * this.settings.look * zoom * slow;
     me.pitch = min(max(me.pitch - this.lookY * this.settings.look * zoom * slow * invert, -1.35), 1.35);
     this.lookX = this.lookY = 0;
@@ -185,9 +204,9 @@ export class Input {
     if (!me.alive) this.aimed = this.touching ? false : this.aimed;
   }
 
-  /** Thumbs are less precise than a mouse: near an enemy the view slows down and leans in a little. */
-  help(dt, m, me) {
-    let best = null, gap = 0.085;
+  /** Near an enemy the view slows down and, while you aim or fire, leans in. */
+  help(dt, m, me, { gap, pull: strength, slow }) {
+    let best = null;
     for (const f of m.fighters) {
       if (f === me || !f.alive) continue;
       const x = f.at.x - m.eye.x, y = f.at.y + 1.1 * f.tall - m.eye.y, z = f.at.z - m.eye.z, far = hypot(x, y, z);
@@ -200,10 +219,10 @@ export class Input {
     }
     if (!best) return 1;
     if (me.trigger || me.aiming) {
-      const pull = 1 - Math.exp(-(me.trigger ? 3.2 : 1.6) * dt);
+      const pull = 1 - Math.exp(-strength * (me.trigger ? 1 : 0.5) * dt);
       me.yaw += best.yaw * pull;
-      me.pitch += best.pitch * pull * 0.6;
+      me.pitch += best.pitch * pull * 0.85;
     }
-    return 0.6;
+    return slow;
   }
 }

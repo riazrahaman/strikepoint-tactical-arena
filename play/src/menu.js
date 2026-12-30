@@ -232,8 +232,8 @@ export class Menu {
       for (const other of e.target.parentNode.children) other.classList.toggle('lit', other === e.target);
       this.actions.changed();
     } }, label))));
-    const keys = [['Move', 'W A S D'], ['Look and fire', 'Mouse'], ['Aim', 'Right button'], ['Sprint', 'Shift'], ['Crouch', 'C'], ['Jump', 'Space'], ['Reload', 'R'], ['Other weapon', 'Q or wheel'], ['Scores', 'Tab'], ['Pause', 'Esc']];
-    return [slide('Turning speed', 'look', 0.2, 3), slide('Volume', 'volume', 0, 1), choice('Up and down', 'invert', [[false, 'NORMAL'], [true, 'INVERTED']]), choice('Picture', 'quality', [['auto', 'AUTO'], ['low', 'FAST'], ['high', 'BEST']]),
+    const keys = [['Move', 'W A S D'], ['Look and fire', 'Mouse'], ['Fire', 'F'], ['Aim', 'Right button or E'], ['Sprint', 'Shift'], ['Crouch', 'C'], ['Jump', 'Space'], ['Reload', 'R'], ['Other weapon', 'Q or wheel'], ['Scores', 'Tab'], ['Pause', 'Esc']];
+    return [slide('Turning speed', 'look', 0.2, 3), slide('Volume', 'volume', 0, 1), choice('Aim help', 'help', [['off', 'OFF'], ['auto', 'AUTO'], ['strong', 'STRONG']]), choice('Up and down', 'invert', [[false, 'NORMAL'], [true, 'INVERTED']]), choice('Picture', 'quality', [['auto', 'AUTO'], ['low', 'FAST'], ['high', 'BEST']]),
       make('p', {}, 'Touch: left thumb walks, push further up to sprint. Right thumb looks, also while it holds the fire button.'), make('dl', {}, ...keys.flatMap(([what, key]) => [make('dt', {}, what), make('dd', {}, key)]))];
   }
 
@@ -275,7 +275,7 @@ export class Menu {
 
   loaded() { this.bar = null; this.uncover(); }
 
-  ready(go) { this.cover('ready', make('button', { onclick: go }, make('b', {}, 'CLICK TO FIGHT'), make('small', {}, 'W A S D to move, mouse to aim and fire, Esc to pause'))); }
+  ready(go) { this.cover('ready', make('button', { onclick: go }, make('b', {}, 'CLICK TO FIGHT'), make('small', {}, 'W A S D to move, mouse or F to fire, E to aim, Esc to pause'))); }
 
   pause(resume, leave) {
     this.cover('dialog', make('div.dialog', {}, make('h1', {}, 'Paused'), make('button.box.gold', { onclick: resume }, 'RESUME'), make('div.scroll', {}, ...this.settings()), make('button.box', { onclick: leave }, 'LEAVE THE MATCH')));

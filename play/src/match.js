@@ -155,8 +155,18 @@ export class Match {
     const line = way.clone();
     for (const f of this.fighters) {
       if (f === this.player || !f.alive) continue;
-      const struck = f.struck(a, line, far);
+      const struck = f.struck(a, line, far, this.player);
       if (struck) { far = struck.distance; this.under = f; }
+    }
+    // Just beside someone: shots cross the line of sight where that enemy is, not at the wall far behind.
+    // The gun is not where the camera is, so they would pass wide of the crosshair otherwise.
+    if (!this.under) {
+      let near = 0.12;
+      for (const f of this.fighters) {
+        if (f === this.player || !f.alive) continue;
+        const along = b.subVectors(f.at, a).setY(f.at.y + 1.1 * f.tall - a.y).dot(line), beside = sqrt(max(b.lengthSq() - along * along, 0)) / along;
+        if (along > 1 && along < far && beside < near && this.level.sees(this.player.eyes, f.eyes)) { near = beside; far = along; }
+      }
     }
     return out.copy(a).addScaledVector(line, far);
   }
@@ -182,7 +192,7 @@ export class Match {
       let far = wall ? wall.distance : 300, victim = null, head = false;
       for (const f of this.fighters) {
         if (f === by || !f.alive) continue;
-        const struck = f.struck(from, line, far);
+        const struck = f.struck(from, line, far, by);
         if (struck) { far = struck.distance; victim = f; head = struck.head; }
       }
       end.copy(from).addScaledVector(line, far);

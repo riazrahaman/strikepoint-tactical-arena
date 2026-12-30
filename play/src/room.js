@@ -6,7 +6,7 @@ import { GUNS } from './guns.js';
 export const SEATS = 4;
 // Four letters, easy to say and to type. Without I and O, which look like digits
 export const CODE = 4;
-const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', PLACE = 'strikepoint-arena-', BEAT = 2000, LOST = 12000;
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ', PLACE = 'strikepoint-arena-', BEAT = 2000, LOST = 30000;
 const known = (table, key) => typeof key === 'string' && Object.hasOwn(table, key);
 
 /** What another device says about its player, reduced to what can be right. */
@@ -161,8 +161,12 @@ export class Room {
 
   beat() {
     clearInterval(this.beating);
+    let last = performance.now();
     this.beating = setInterval(() => {
-      const now = performance.now();
+      const now = performance.now(), away = now - last - BEAT;
+      last = now;
+      // This device was busy, for example loading a match. What the others sent meanwhile is still to be read
+      if (away > 1000) { this.heard += away; for (const seat of this.seats) seat.heard += away; }
       this.send({ t: 'beat' });
       if (this.hosting) for (const seat of [...this.seats]) { if (now - seat.heard > LOST) this.drop(seat); }
       else if (now - this.heard > LOST) this.lost('The connection was lost');

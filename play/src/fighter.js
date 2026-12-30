@@ -9,6 +9,8 @@ const RADIUS = 0.35, STEP_UP = 0.45, GRAVITY = 9.8, JUMP = 4.8, SWAP_TIME = 0.45
 const DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
 const AROUND = [[0, 0], [0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]];
 // Joints that make up what bullets can hit, and how thick
+// Your own shots are a little kinder than the computer's: less spread, less climb, and a near miss counts
+const EASE = { spread: 0.5, climb: 0.4, near: 0.05, perMetre: 0.004, most: 0.22 }, TAP = 0.25;
 const LIMBS = [['pelvis', 'spine_04', 0.185], ['spine_04', 'neck_01', 0.19], ['thigh_l', 'calf_l', 0.10], ['thigh_r', 'calf_r', 0.10], ['calf_l', 'foot_l', 0.08], ['calf_r', 'foot_r', 0.08], ['upperarm_l', 'lowerarm_l', 0.065], ['upperarm_r', 'lowerarm_r', 0.065]];
 
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), line = new THREE.Line3(), box = new THREE.Box3(), move = new THREE.Vector3();
@@ -38,7 +40,7 @@ export class Fighter {
     this.speed.set(0, 0, 0);
     Object.assign(this, { yaw: yaw + PI / 2, pitch: 0, health: 100, alive: true, fellIn: false, grounded: true, crouching: false, tall: 1, protectedUntil: now + 1.5, lastHurt: -99, attacker: null, walked: 0 });
     this.guns = this.look.guns.map(id => ({ id, data: GUNS[id], loaded: GUNS[id].magazine, spare: GUNS[id].reserve }));
-    Object.assign(this, { slot: 0, trigger: false, pulled: false, aiming: false, aimAmount: 0, reloadEnds: 0, nextShot: 0, swapEnds: 0, climb: 0 });
+    Object.assign(this, { slot: 0, trigger: false, pulled: false, tapped: 0, aiming: false, aimAmount: 0, reloadEnds: 0, nextShot: 0, swapEnds: 0, climb: 0 });
     this.body.dead = 0;
     this.body.hold(this.gun.id);
     this.body.group.visible = true;
@@ -186,13 +188,14 @@ export class Fighter {
 
   spread() {
     const { data } = this.gun, base = THREE.MathUtils.lerp(data.hip, data.aim, this.aimAmount);
-    return base * THREE.MathUtils.mapLinear(min(max(Math.hypot(this.speed.x, this.speed.z), 1), 6), 1, 6, 1, 1.6) * (this.grounded ? 1 : 1.6);
+    return base * THREE.MathUtils.mapLinear(min(max(Math.hypot(this.speed.x, this.speed.z), 1), 6), 1, 6, 1, 1.6) * (this.grounded ? 1 : 1.6) * (this.isPlayer && !data.single ? EASE.spread : 1);
   }
 
   useGun(dt, now) {
     this.raise(dt, now);
     if (this.reloading && now >= this.reloadEnds) this.finishReload(now);
     if (this.trigger) this.fire(now);
+    else if (now < this.tapped && now >= this.nextShot && !this.reloading) { this.tapped = 0; this.fire(now); this.pulled = false; }
     if (this.climb > 0 && now > this.nextShot) {
       const back = min(this.climb, 0.14 * dt * 1.6);
       this.pitch -= back;
@@ -220,20 +223,23 @@ export class Fighter {
       this.reloadEnds = 0;                          // shells already loaded are kept
     }
     this.pulled = true;
+    this.tapped = 0;
     this.nextShot = now + 60 / data.rpm;
     this.protectedUntil = 0;
     gun.loaded--;
     this.body.kick = min(this.body.kick + (data.climb > 1.5 ? 2 : 1), 2.2);
     this.match.shoot(this);
     if (this.isPlayer) {
-      const climb = data.climb * (1 - 0.25 * this.aimAmount) * PI / 180;
+      const climb = data.climb * (1 - 0.25 * this.aimAmount) * EASE.climb * PI / 180;
       this.pitch = min(this.pitch + climb, 1.45);
       this.yaw += (Math.random() * 2 - 1) * data.side * PI / 180;
       this.climb += climb;
     }
   }
 
+  /** A quick tap can begin and end between two pictures, or come a moment too early. It still counts. */
   pull(yes) {
+    if (yes && !this.trigger && this.isPlayer) this.tapped = this.match.time + TAP;
     this.trigger = yes;
     if (!yes) this.pulled = false;
   }
@@ -287,14 +293,15 @@ export class Fighter {
   }
 
   /** Where a line meets this body: { distance, head } or null. `from` and `way` in the world. */
-  struck(from, way, far) {
-    const { at } = this;
+  struck(from, way, far, by) {
+    const { at } = this, extra = by?.isPlayer ? min(EASE.near + EASE.perMetre * at.distanceTo(from), EASE.most) : 0;
     a.set(at.x - from.x, at.y + 0.9 - from.y, at.z - from.z);
     const along = a.dot(way);
     if (along < -1.2 || along > far + 1.2 || a.lengthSq() - along * along > 1.7) return null;
     const { group } = this.body, joint = (name, out) => out.copy(this.body.at[name]).applyQuaternion(group.quaternion).add(group.position);
     let best = null;
-    const test = (p, q, thick, head) => {
+    const test = (p, q, thin, head) => {
+      const thick = head ? thin : thin + extra;
       rayEnd.copy(from).addScaledVector(way, far);
       const gap = betweenSegments(from, rayEnd, p, q, c, d);
       if (gap > thick * thick) return;
